@@ -3,6 +3,7 @@
 Protocol: docs/PREREG_FORECAST.md (part B). Run once."""
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -43,7 +44,13 @@ def claims(y0, y1):
     return d[ok].reset_index(drop=True), X[ok].reset_index(drop=True)
 
 
-def shipped(d, X, full):
+def shipped(d, X, full, workers=4):
+    with ProcessPoolExecutor(workers) as ex:
+        k = np.array_split(np.arange(len(d)), workers * 4)
+        return np.concatenate(list(ex.map(_shipped, [d.iloc[i] for i in k], [X.iloc[i] for i in k], [full] * len(k))))
+
+
+def _shipped(d, X, full):
     m = lm.load_model(); out = []
     for r, x in zip(d.itertuples(), X.itertuples()):
         basis, dep = ("above_first_floor", x.int_in) if x.int_in == x.int_in else ("above_ground", x.ext_in)
@@ -55,7 +62,8 @@ def shipped(d, X, full):
 
 
 def main():
-    td, tX = claims(2016, 2023); d, X = claims(2024, 2025)
+    dev = "--dev" in sys.argv                    # harness check on training years; writes nothing
+    td, tX = claims(2016, 2020 if dev else 2023); d, X = claims(2021, 2021) if dev else claims(2024, 2025)
     m = cm.fit(tX, td.paid.to_numpy(), td.limit.to_numpy())
     ev = d.floodEvent.where(d.floodEvent.notna() & (d.floodEvent != ""), "unnamed").to_numpy(); act, lim = d.paid.to_numpy(), d.limit.to_numpy()
     big = [e for e, n in pd.Series(ev).value_counts().items() if n >= 300]
@@ -82,6 +90,8 @@ def main():
     dec["pass"] = bool(dec["B1_lower_error_ci_below_0_both"] and dec["B2_better_ranking_both"] and dec["B3_pass"])
     res["decision"] = dec
     print(json.dumps(res, indent=1))
+    if dev:
+        return
     (ROOT / "outputs/forecast").mkdir(exist_ok=True); (ROOT / "outputs/forecast/claim_payment_check.json").write_text(json.dumps(res, indent=1))
 
 

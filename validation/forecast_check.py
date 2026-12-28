@@ -88,7 +88,7 @@ def main():
     r = pd.DataFrame(rows); r2 = r[r.forecast.notna() & (r["pol"] >= M.MIN_STORM_POLICIES) & (r.forecast >= 100)]
     res["before_landfall"] = {"storms": rows, "no_forecast_available": int(r.forecast.isna().sum()), "scored": summary(r2.actual, r2.forecast) if len(r2) > 2 else None}
     res["largest_storms"] = [{"storm": x["name"] or i, "year": int(x.year), "actual": int(x.claims), "after_storm": round(float(best[i])),
-                              "with_3_days_of_claims": round(float(M.update(x.pred, x.open3, 3, cal)[0]))} for i, x in g.sort_values("claims", ascending=False).head(12).iterrows()]
+                              "with_3_days_of_claims": round(float(M.update(x.pred, x.open3, 3, cal)[0][0]))} for i, x in g.sort_values("claims", ascending=False).head(12).iterrows()]
     a, m3, bl = res["after_storm"], res["with_early_claims"][3], res["before_landfall"]["scored"] or {"within_3x": 0, "rank": 0}
     sb = res["small_book"]["5% book, day 3"]
     dec = {"A1_beats_both_baselines_and_55pct_within_2x": a["model"]["typical_factor"] < min(a[k]["typical_factor"] for k in base) and a["model"]["within_2x"] >= .55,
