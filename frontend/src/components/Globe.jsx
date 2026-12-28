@@ -71,6 +71,7 @@ export default function Globe({
   dimmed,
   leftInset = 0,
   stormTrack = null,
+  forecastMap = null,
   onOpenTutorial,
   zoneBbox = null,
 }) {
@@ -396,6 +397,30 @@ export default function Globe({
           'text-halo-width': 1.3,
         }
       });
+
+      /* ── County claims forecast (one hue, dark to bright = few to many) ── */
+      map.addSource('claims-forecast', { type: 'geojson', data: emptyFC() });
+      map.addLayer({
+        id: 'claims-forecast-fill', type: 'fill', source: 'claims-forecast',
+        paint: {
+          'fill-color': ['step', ['get', 'claims'], '#12405f', 10, '#1f6a94', 100, '#3d97c4', 1000, '#7cc4e4', 5000, '#d3eefa'],
+          'fill-opacity': 0.72,
+        },
+      });
+      map.addLayer({
+        id: 'claims-forecast-line', type: 'line', source: 'claims-forecast',
+        paint: { 'line-color': 'rgba(0,0,8,0.75)', 'line-width': 1 },
+      });
+      const fcTip = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, maxWidth: '240px' });
+      map.on('mousemove', 'claims-forecast-fill', e => {
+        const p = e.features?.[0]?.properties;
+        if (!p) return;
+        const el = document.createElement('div');
+        el.style.cssText = 'color:#0b1622;font:600 12px sans-serif';
+        el.textContent = `${p.name}: ${Math.round(p.claims).toLocaleString()} claims, ${Math.round(p.policies).toLocaleString()} policies`;
+        fcTip.setLngLat(e.lngLat).setDOMContent(el).addTo(map);
+      });
+      map.on('mouseleave', 'claims-forecast-fill', () => fcTip.remove());
 
       /* ── Storm track (NHC best track, simplified) ── */
       map.addSource('storm-track', { type: 'geojson', data: emptyFC() });
@@ -755,6 +780,24 @@ export default function Globe({
                    [Math.max(...lons), Math.max(...lats)]],
                   { padding: 90, duration: 1800, maxZoom: 8 });
   }, [stormTrack, stopRotation]);
+
+  /* ── County claims forecast: draw it and frame the affected counties ── */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !pinsReady.current) return;
+    const src = map.getSource('claims-forecast');
+    if (!src) return;
+    src.setData(forecastMap || emptyFC());
+    const main = (forecastMap?.features || []).filter(f => f.properties.claims >= 10);
+    const use = main.length ? main : forecastMap?.features || [];
+    if (!use.length) return;
+    let w = 180, s = 90, e = -180, n = -90;
+    use.forEach(f => f.geometry.coordinates.forEach(poly => poly[0].forEach(([x, y]) => {
+      w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
+    })));
+    stopRotation();
+    map.fitBounds([[w, s], [e, n]], { padding: { top: 90, bottom: 90, right: 90, left: leftInset + 60 }, duration: 1500, maxZoom: 8 });
+  }, [forecastMap, stopRotation]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── FEMA NFHL raster overlay (US flood zones) ───────────────── */
   useEffect(() => {

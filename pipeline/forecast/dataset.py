@@ -9,10 +9,9 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import pyarrow.parquet as pq
 
 from . import exposure, geography, water
-from .sources import CACHE, counties, haversine_km, rain_matrix, tracks
+from .sources import CACHE, LIVE, counties, haversine_km, rain_matrix, tracks
 
 RAIN_TRIGGER_MM = 50.0        # county-average rain over 3 days
 TC_KM, TC_KT = 300.0, 34.0    # tropical-storm-force cyclone centre within 300 km
@@ -68,6 +67,7 @@ def neighbour_weights(c, km):
 
 
 def load_claims() -> pd.DataFrame:
+    import pyarrow.parquet as pq
     cols = ["countyCode", "dateOfLoss", "openDate", "amountPaidOnBuildingClaim", "amountPaidOnContentsClaim", "floodEvent"]
     d = pq.read_table(CACHE / "claims.parquet", columns=cols).to_pandas()
     d = d[d.countyCode.notna()]
@@ -160,16 +160,11 @@ def assemble(rain, trk, start, end, wm=None, clim=None) -> pd.DataFrame:
     ep = ep.merge(c[["fips", "state", "water_share", "land_km2"]], on="fips").merge(geography.build(), on="fips")
     ep["surge_land"] = surge_land(ep)
     # exposure in force at the last quarter start before the episode
-    e = exposure.build()
-    w = lambda k, q: e[q].groupby([e.fips[q], e.date[q]])[k].sum()  # noqa: E731
-    al = e.n > 0
-    e["date"] = e.date.astype("datetime64[ns]")
-    x = pd.DataFrame({"pol": w("n", al), "bcov": w("bcov", al), "ccov": w("ccov", al), "n_sfha": w("n", e.zone != "X"),
-                      "n_v": w("n", e.zone == "V"), "n_post": w("n", e.post == 1), "n_elev": w("n", e.elev == 1)}).fillna(0).reset_index()
+    x = county_exposure()
     # The policy file starts in 2009. Older storms use the 1 Jan 2010 count: an
     # approximation (training rows only; every test year has its true count).
-    ep["asof"] = ep.start.clip(lower=pd.Timestamp("2010-01-01"))
-    x = x[x.date >= "2010-01-01"]
+    ep["asof"] = ep.start.clip(lower=pd.Timestamp("2010-01-01")).astype("datetime64[ns]")
+    x = x[x.date >= "2010-01-01"].astype({"date": "datetime64[ns]"})
     ep = pd.merge_asof(ep.sort_values("asof"), x.sort_values("date"), left_on="asof", right_on="date", by="fips")
     ep = ep[ep.pol >= MIN_POLICIES].reset_index(drop=True)
     ep["log_pol"] = np.log(ep.pol); ep["pol_km2"] = ep.pol / ep.land_km2
@@ -188,13 +183,30 @@ def assemble(rain, trk, start, end, wm=None, clim=None) -> pd.DataFrame:
     return ep.drop(columns=["j", "a", "b", "date", "asof"]).sort_values(["fips", "start"]).reset_index(drop=True)
 
 
+def county_exposure() -> pd.DataFrame:
+    """Policies in force by county and quarter. On the server: the latest quarter only."""
+    live = LIVE / "county_exposure.csv.gz"
+    if not (CACHE / "exposure.parquet").exists() and live.exists():
+        x = pd.read_csv(live, dtype={"fips": str})
+        return x.assign(date=np.datetime64("2010-01-01", "ns"))      # one snapshot, valid for any live date
+    e = exposure.build()
+    w = lambda k, q: e[q].groupby([e.fips[q], e.date[q]])[k].sum()  # noqa: E731
+    al = e.n > 0
+    e["date"] = e.date.astype("datetime64[ns]")
+    return pd.DataFrame({"pol": w("n", al), "bcov": w("bcov", al), "ccov": w("ccov", al), "n_sfha": w("n", e.zone != "X"),
+                         "n_v": w("n", e.zone == "V"), "n_post": w("n", e.post == 1), "n_elev": w("n", e.elev == 1)}).fillna(0).reset_index()
+
+
 def climatology(rain) -> pd.Series:
     """99.5th percentile of 3-day rain per county, 1996-2018 only."""
     return rain.rolling(3, min_periods=1).sum().loc[:CLIM_END].quantile(0.995)
 
 
 def county_year_claims() -> pd.DataFrame:
-    p = CACHE / "county_year_claims.parquet"
+    p, live = CACHE / "county_year_claims.parquet", LIVE / "county_year_claims.csv.gz"
+    if not (CACHE / "claims.parquet").exists() and live.exists():
+        t = pd.read_csv(live, dtype={"fips": str}).set_index("fips"); t.columns = t.columns.astype(int)
+        return t
     if not p.exists():
         cl = load_claims()
         t = cl.groupby([cl.fips, cl.date.dt.year]).size().unstack(fill_value=0).reindex(columns=range(1978, 2026), fill_value=0)

@@ -14,8 +14,9 @@ WORKDIR /app
 # build-essential: a couple of scientific-Python deps (scipy et al.) still
 # need to compile from source on some architectures if no prebuilt wheel
 # matches; harmless to keep even when wheels cover everything.
+# libgomp1: OpenMP runtime that LightGBM loads.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
+    build-essential libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

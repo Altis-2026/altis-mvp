@@ -667,7 +667,9 @@ export default function PropertyDrawer({ property, eventId, liveEventDate, onClo
                     </div>
                   )}
                   <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', marginTop: 5, lineHeight: 1.45 }}>
-                    Built from 100,000+ real settled flood claims, then your deductible, valuation basis and limit.
+                    {property.net_payment_model === 'trained_on_claims'
+                      ? 'A model trained on 281,000 real settled flood claims, using water depth, the building and your policy terms.'
+                      : 'Built from 100,000+ real settled flood claims, then your deductible, valuation basis and limit.'}
                     The range reflects depth uncertainty. The estimate is for a claim that is filed
                     {grossMid != null ? `; the gross physical damage before policy terms is $${grossMid.toLocaleString()} on the older national curve.` : '.'}
                   </div>
@@ -683,8 +685,10 @@ export default function PropertyDrawer({ property, eventId, liveEventDate, onClo
                     </div>
                   )}
                   <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', marginTop: 5, lineHeight: 1.45 }}>
-                    Tested on four later storms: before calibration a storm's total was typically within about 20%,
-                    individual claims are rough. Reserving aid, not an adjuster estimate.
+                    {property.net_payment_model === 'trained_on_claims'
+                      ? 'Tested on 37,527 claims from 2024 and 2025 it had not seen: closer than our earlier method claim by claim, but totals ran about 30% high until calibrated with settled claims. '
+                      : "Tested on four later storms: before calibration a storm's total was typically within about 20%, individual claims are rough. "}
+                    Reserving aid, not an adjuster estimate.
                   </div>
                 </>
               ) : (

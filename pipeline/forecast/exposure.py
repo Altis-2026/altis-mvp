@@ -3,7 +3,6 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pandas as pd
-import pyarrow.parquet as pq
 
 from .sources import CACHE
 
@@ -21,6 +20,7 @@ def zone_group(s: pd.Series) -> np.ndarray:
 
 
 def _group(rgs):
+    import pyarrow.parquet as pq
     f = pq.ParquetFile(CACHE / "policies.parquet")
     parts = []
     for rg in rgs:
@@ -50,6 +50,7 @@ def build():
     out = CACHE / "exposure.parquet"
     if out.exists():
         return pd.read_parquet(out)
+    import pyarrow.parquet as pq
     n = pq.ParquetFile(CACHE / "policies.parquet").metadata.num_row_groups
     chunks = [list(range(i, min(n, i + 12))) for i in range(0, n, 12)]
     with ProcessPoolExecutor(4) as ex:

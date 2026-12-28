@@ -572,3 +572,18 @@ pytest tests/ -q      # 274 passing, 1 skipped
 - **Conformal claim band** (`docs/PREREG_CONFORMAL.md`): tested once on Ian, Sally, Michael. Strict criteria FAILED (P1 1/4, P4 2/4; P2 and P3 passed). Widening helps (raw 58-73% vs widened 70-77% at nominal 80%) but a band fitted on past storms does not hold its level on a new storm; Ian is the weak case. The product labels it a typical range, not a guarantee. Next experiment: does storm calibration from a storm's own settled claims restore coverage (not yet tested, not pre-registered).
 - **Depth from flood edges (FwDET-style):** dropped as a new item. The pipeline already computes it (`build_flood_depth_image`: focal percentile of flooded-pixel elevation minus DEM, with `wse_spread_ft`). A connected-component refinement is possible but unproven.
 - **Day-0 nowcast:** not built. With about ten events that have outcomes, a backtest has almost no power, so a nowcast could not be validated; building it would break the never-quote-an-unmeasured-number rule. It needs more event outcomes (carrier pilot, more NFIP storms) first.
+
+## Update 2026-12-28: storm claims forecast and trained payment model
+
+Rules and results: `docs/PREREG_FORECAST.md` (both parts passed their locked tests; read the limits there).
+- `pipeline/forecast/`: `sources, exposure, geography, water, dataset` build the training table; `model` trains and
+  updates; `lead` holds before-landfall inputs; `live` serves; `train` rebuilds everything the server ships.
+- `pipeline/claim_model.py` now sets `severity_mid_usd` inside `_net_loss`. The depth tables remain the fallback
+  and supply the claim band. `net_payment_model` says which one was used.
+- API: `/api/forecast`, `/api/forecast/{live|replay}/{storm}` (+ `/map`, `/portfolio/{id}`), `/api/forecast/early-claims`.
+  UI: Operations panel, "Claims forecast".
+- Rebuild: `python -c "from pipeline.forecast.sources import download; download()"` (about 3 GB with policies), then
+  `python -m pipeline.forecast.water` (tides, then `rivers`), `python -m pipeline.forecast.dataset`, `python -m pipeline.forecast.train`,
+  `python validation/fit_claim_model.py`. `train` also needs Census `cb_2020_us_county_20m.zip` in `outputs/forecast_cache/cty/`.
+- Next: add NHC/SLOSH surge forecasts (the main reason Ian and Helene were missed); serve gauges live; score the 2026 season.
+- Finding: `floodWaterDuration` is blank on about 99.9% of NFIP claims, so a duration effect cannot be learned from them.

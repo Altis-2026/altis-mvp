@@ -1,0 +1,49 @@
+{
+ "trained_on": "settled NFIP building claims, losses 2016-2025, without Helene",
+ "n_claims": 281760,
+ "features": [
+  "int_in",
+  "ext_in",
+  "log_acv",
+  "log_rc",
+  "log_limit",
+  "acv_rc",
+  "itv",
+  "rc_basis",
+  "deductible",
+  "occupancy",
+  "basement",
+  "floors",
+  "elevated",
+  "post_firm",
+  "primary",
+  "zone",
+  "age"
+ ],
+ "locked_test": {
+  "all_terms_known": {
+   "new": {
+    "nmae": 0.848,
+    "agg": 1.328,
+    "rank": 0.497
+   },
+   "shipped": {
+    "nmae": 1.032,
+    "agg": 1.39,
+    "rank": 0.339
+   }
+  },
+  "limit_and_building_only": {
+   "new": {
+    "nmae": 0.908,
+    "agg": 1.33,
+    "rank": 0.441
+   },
+   "shipped": {
+    "nmae": 0.939,
+    "agg": 1.099,
+    "rank": 0.304
+   }
+  }
+ }
+}

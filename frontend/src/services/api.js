@@ -70,6 +70,14 @@ export const api = {
   getEventAnalogs: (id)    => get(`/events/${id}/analogs`),
   getWatch:        ()      => get('/watch'),
   getStormExposure: (pid)  => get(`/portfolio/${pid}/storm-exposure`),
+  /* Storm claims forecast: kind = 'live' | 'replay' */
+  getForecastIndex: ()     => get('/forecast'),
+  getForecast:      (kind, id) => get(`/forecast/${kind}/${id}`),
+  getForecastMap:   (kind, id, stage) => get(`/forecast/${kind}/${id}/map?stage=${stage}`),
+  getForecastPortfolio: (kind, id, pid) => get(`/forecast/${kind}/${id}/portfolio/${pid}`),
+  updateForecast: (payload) => authFetch('/forecast/early-claims', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  }).then(r => { if (!r.ok) return r.json().then(e => Promise.reject(e)); return r.json(); }),
   /* NOAA post-storm aerial photos covering a point, and single tiles as blobs
      (fetched with the access header, so password-protected deployments work). */
   getPostStormFlights: (lat, lon, date) => get(`/imagery/post-storm?lat=${lat}&lon=${lon}&date=${date}`),

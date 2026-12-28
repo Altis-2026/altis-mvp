@@ -21,9 +21,9 @@ ATCF = "https://ftp.nhc.noaa.gov/atcf"
 
 def gfs_rain(issue: pd.Timestamp) -> pd.DataFrame | None:
     """5 days x counties, mm, from the GFS run started at `issue` (UTC)."""
-    p = CACHE / "gfs" / f"{issue:%Y%m%d%H}.parquet"
+    p = CACHE / "gfs" / f"{issue:%Y%m%d%H}.pkl"
     if p.exists():
-        return pd.read_parquet(p)
+        return pd.read_pickle(p)
     from .geography import _init
     ee = _init()
     col = ee.ImageCollection("NOAA/GFS0P25").filter(ee.Filter.eq("creation_time", ee.Date(issue.isoformat()).millis()))
@@ -42,7 +42,7 @@ def gfs_rain(issue: pd.Timestamp) -> pd.DataFrame | None:
         rows = [r for ps in ex.map(part, [c.iloc[i::4] for i in range(4)]) for r in ps]
     d = pd.DataFrame(rows).set_index("f")[[f"d{i}" for i in range(DAYS)]].T
     d.index = pd.date_range(issue.normalize(), periods=DAYS); d = d.astype("float32").clip(lower=0)
-    p.parent.mkdir(exist_ok=True); d.to_parquet(p)
+    p.parent.mkdir(parents=True, exist_ok=True); d.to_pickle(p)
     return d
 
 
@@ -54,7 +54,7 @@ def nhc_forecast(storm: str, issue: pd.Timestamp, active=False) -> pd.DataFrame 
         for u in ([] if active else [f"{ATCF}/archive/{y}/a{storm.lower()}.dat.gz"]) + [f"{ATCF}/aid_public/a{storm.lower()}.dat.gz"]:
             r = requests.get(u, timeout=60, headers={"User-Agent": "altis-forecast/1.0"})
             if r.status_code == 200:
-                p.parent.mkdir(exist_ok=True); p.write_bytes(gzip.decompress(r.content)); break
+                p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(gzip.decompress(r.content)); break
         else:
             return None
     rows = {}

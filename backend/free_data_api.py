@@ -242,3 +242,146 @@ def post_storm_tile(code: str, z: int, x: int, y: int):
     if t is None:
         raise HTTPException(404, "Unknown layer or tile unavailable.")
     return Response(content=t[0], media_type=t[1], headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ── Storm claims forecast ────────────────────────────────────────────────────
+
+_FC: dict = {}
+
+
+def _live_forecast(storm_id: str) -> dict:
+    """Forecast for an active storm, reused for three hours."""
+    import time
+    from pipeline.forecast.live import forecast
+    k = (storm_id, int(time.time() // 10800))
+    if k not in _FC:
+        try:
+            r = forecast(storm_id)
+        except (requests.RequestException, RuntimeError, KeyError) as e:
+            raise HTTPException(502, f"Forecast inputs unavailable: {type(e).__name__}")
+        except Exception as e:  # noqa: BLE001 - Earth Engine errors have many types
+            raise HTTPException(503, f"Forecast could not run: {type(e).__name__}")
+        if not r.get("available"):
+            return r                      # try again next time
+        for old in [x for x in _FC if x[1] != k[1]]:
+            _FC.pop(old, None)
+        _FC[k] = r
+    return _FC[k]
+
+
+def _replays() -> list[dict]:
+    p = OUTPUT_DIR / "forecast" / "replays.json"
+    return json.loads(p.read_text())["storms"] if p.exists() else []
+
+
+def _replay(storm_id: str) -> dict:
+    s = next((x for x in _replays() if x["storm_id"] == storm_id.upper()), None)
+    if s is None:
+        raise HTTPException(404, f"No replay for storm '{storm_id}'.")
+    return s
+
+
+@router.get("/forecast")
+def forecast_index():
+    """Active Atlantic storms that can be forecast, past storms that can be
+    replayed, and the locked-test results behind both."""
+    from backend.event_watch import active_storms
+    try:
+        act = [{"storm_id": s["id"].upper(), "name": s["name"], "classification": s["classification"], "intensity_kt": s["intensity_kt"]}
+               for s in active_storms(with_cones=False) if str(s.get("id", "")).lower().startswith("al")]
+        err = None
+    except (requests.RequestException, ValueError):
+        act, err = [], "NHC is not reachable right now."
+    chk = OUTPUT_DIR / "forecast" / "forecast_check.json"
+    c = json.loads(chk.read_text()) if chk.exists() else None
+    return {"active": act, "error": err,
+            "replays": [{k: s[k] for k in ("storm_id", "name", "year", "actual", "after", "before")} for s in _replays()],
+            "tested": c and {"years": c["test"], "after_storm": c["after_storm"]["model"], "tropical": c["after_storm"]["model_tropical_only"],
+                             "lookup_table": c["after_storm"]["lookup_table"], "day3": c["with_early_claims"]["3"]["combined"],
+                             "before_landfall": c["before_landfall"]["scored"], "no_forecast_available": c["before_landfall"]["no_forecast_available"],
+                             "storms_total": len(c["before_landfall"]["storms"])}}
+
+
+@router.get("/forecast/live/{storm_id}")
+def forecast_live(storm_id: str):
+    """Expected NFIP claims by county for an active storm (runs in about a minute the first time)."""
+    import re
+    if not re.match(r"^AL\d{6}$", storm_id.upper()):
+        raise HTTPException(400, "Only Atlantic storms (ALnnyyyy) are supported.")
+    return _live_forecast(storm_id.upper())
+
+
+@router.get("/forecast/replay/{storm_id}")
+def forecast_replay(storm_id: str):
+    """A 2019-2025 storm as forecast by a model trained only on 1997-2018."""
+    return _replay(storm_id)
+
+
+@router.get("/forecast/{kind}/{storm_id}/map")
+def forecast_map(kind: str, storm_id: str, stage: str = Query("after", pattern="^(after|before|actual)$")):
+    from pipeline.forecast.live import shapes_geojson
+    if kind == "live":
+        rows = forecast_live(storm_id).get("counties", [])
+    elif kind == "replay":
+        i = {"after": 2, "actual": 3, "before": 4}[stage]
+        rows = [{"fips": c[0], "name": c[1], "claims": c[i] or 0, "policies": c[5]} for c in _replay(storm_id)["counties"]]
+    else:
+        raise HTTPException(404, "kind must be live or replay")
+    return shapes_geojson(rows)
+
+
+@router.get("/forecast/{kind}/{storm_id}/portfolio/{portfolio_id}")
+def forecast_portfolio(kind: str, storm_id: str, portfolio_id: str):
+    """Expected claims in this book: county claim rate x properties insured there."""
+    from collections import Counter
+
+    import numpy as np
+    from backend.database import get_portfolio
+    from pipeline.forecast import model as M
+    from pipeline.forecast.live import band, county_of
+    props = get_portfolio(portfolio_id)
+    if not props:
+        raise HTTPException(404, f"Portfolio '{portfolio_id}' not found.")
+    if kind == "live":
+        f = forecast_live(storm_id)
+        if not f.get("available"):
+            return f
+        rate = {c["fips"]: (c["name"], c["rate"]) for c in f["counties"]}
+        q = M.load("weather")[2]["lead_quantiles"]
+    elif kind == "replay":
+        s = _replay(storm_id)
+        rate = {c[0]: (c[1], c[2] / c[5]) for c in s["counties"]}
+        q = {"0.1": float(np.log(s["after_low"] / s["after"])), "0.9": float(np.log(s["after_high"] / s["after"]))}
+    else:
+        raise HTTPException(404, "kind must be live or replay")
+    pts = [(float(p["latitude"]), float(p["longitude"])) for p in props if p.get("latitude") and p.get("longitude")]
+    n = Counter(county_of(a, b) for a, b in pts)
+    rows = [{"fips": k, "name": rate[k][0], "properties": v, "rate": round(rate[k][1], 5), "claims": round(rate[k][1] * v, 2)}
+            for k, v in n.items() if k in rate]
+    tot = sum(r["claims"] for r in rows); lo, hi = band(tot, q) if tot else (0, 0)
+    return {"available": True, "properties": len(pts), "in_affected_counties": sum(r["properties"] for r in rows),
+            "expected_claims": round(tot, 1), "low": round(lo, 1), "high": round(min(hi, len(pts)), 1),
+            "counties": sorted(rows, key=lambda r: -r["claims"]),
+            "assumption": "Uses the average NFIP policyholder's claim rate in each county. A book with higher or lower flood risk will differ."}
+
+
+@router.post("/forecast/early-claims")
+def forecast_early_claims(body: dict):
+    """Update a forecast with claims opened so far.
+    Body: {"forecast": 1200, "opened": 340, "day": 3|7|14, "before_landfall": false}"""
+    from pipeline.forecast import model as M
+    try:
+        f, o, day = float(body["forecast"]), float(body["opened"]), int(body["day"])
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(400, "Provide numbers for forecast, opened and day.")
+    if day not in (3, 7, 14) or not (0 < f <= 1e7) or not (0 <= o <= 1e7):
+        raise HTTPException(400, "day must be 3, 7 or 14; forecast must be above 0 and opened at least 0.")
+    loaded = M.load("weather")
+    if loaded is None:
+        raise HTTPException(503, "The forecast model is not installed.")
+    meta = loaded[2]; cal = dict(meta["calibration"], log_mean=0.0)       # `forecast` is already centred
+    if body.get("before_landfall"):
+        cal["log_sd"] = max(cal["log_sd"], meta["lead_log_sd"])
+    b, lo, hi = M.update(f, o, day, cal)
+    return {"final": round(float(b[0]), 1), "low": round(float(lo[0]), 1), "high": round(float(hi[0]), 1),
+            "typically_reported_by_now": round(float(2.718281828 ** cal["reporting"][str(day)]["log_share"]), 2)}

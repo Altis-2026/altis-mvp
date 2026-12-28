@@ -59,3 +59,13 @@ for research and validation but need a licence check before outputs derived from
 - Catalogue: `pipeline/library/build_eri.py` -> `outputs/library/eri_layers.json` (264 flights; rebuild after new storms).
 - Served through `/api/imagery/post-storm` and `/api/imagery/tile/...` (allowlisted to catalogued layers).
 - Limits: coverage is patchy; water may have receded before the flight; no photo is not "dry". Visual evidence only, not a damage score. Not yet browser-tested end to end.
+
+## Storm claims forecast inputs (all free, no account except Earth Engine)
+| Source | Used for |
+|---|---|
+| OpenFEMA NFIP claims v3 and policies v3 (bulk) | outcomes, reporting speed, policies in force by county |
+| NOAA nClimGrid-Daily county rain | rain since 1996; recent days live |
+| NOAA HURDAT2; NHC ATCF files | past tracks; official forecasts as issued and live positions |
+| NOAA GFS (Earth Engine) | 5-day rain forecast, archive from July 2015 |
+| NOAA CO-OPS tides, USGS river flow | after-storm model (training and replays) |
+| NASADEM, WorldCover, Census counties | terrain, built-up share, map shapes |

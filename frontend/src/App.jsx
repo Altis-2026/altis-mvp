@@ -85,6 +85,7 @@ export default function App() {
   const [liveEventDate, setLiveEventDate] = useState(null);
   const [liveMeta,      setLiveMeta]      = useState(null);
   const [stormTrack,    setStormTrack]    = useState(null);
+  const [forecastMap,   setForecastMap]   = useState(null);  // county claims forecast polygons
   const [savedSettings, setSavedSettings] = useState(null);  // {eventDate, preDays, postDays}
   const [zoneSummary,   setZoneSummary]   = useState(null);  // fast PIF check
   const [liveError,     setLiveError]     = useState('');    // inline, never alert()
@@ -380,6 +381,7 @@ export default function App() {
         dimmed={drawerOpen}
         leftInset={leftInset}
         stormTrack={stormTrack}
+        forecastMap={forecastMap}
         zoneBbox={zoneSummary?.zone_source === 'event' ? zoneSummary.bbox : null}
         onOpenTutorial={openTour}
       />
@@ -479,7 +481,7 @@ export default function App() {
           />
         )}
         {activePanel === 'operations' && (
-          <OperationsPanel selectedEventMeta={selectedEventMeta} portfolioBbox={portfolioBbox} portfolioId={portfolioId} />
+          <OperationsPanel selectedEventMeta={selectedEventMeta} portfolioBbox={portfolioBbox} portfolioId={portfolioId} onForecastMap={setForecastMap} />
         )}
       </Sidebar>
 

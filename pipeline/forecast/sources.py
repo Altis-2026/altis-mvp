@@ -8,6 +8,7 @@ Everything is cached under outputs/forecast_cache (git-ignored).
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -16,7 +17,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-CACHE = ROOT / "outputs" / "forecast_cache"
+CACHE = Path(os.environ.get("FORECAST_CACHE") or ROOT / "outputs" / "forecast_cache")
+LIVE = ROOT / "outputs" / "forecast"        # small files shipped with the server
 FEMA = "https://www.fema.gov/about/reports-and-data/openfema/v3"
 NCG = "https://www.ncei.noaa.gov/data/nclimgrid-daily/access/averages"
 HURDAT = "https://www.nhc.noaa.gov/data/hurdat/hurdat2-1851-2025-02272026.txt"
@@ -38,6 +40,8 @@ def download(last_year=2025):
 
 
 def counties() -> pd.DataFrame:
+    if not (CACHE / "gaz.zip").exists() and (LIVE / "counties.csv.gz").exists():
+        return pd.read_csv(LIVE / "counties.csv.gz", dtype={"fips": str}).drop(columns=["name", "clim"])
     g = pd.read_csv(CACHE / "gaz.zip", sep="\t", dtype={"GEOID": str})
     g.columns = [c.strip() for c in g.columns]
     g = g[~g.USPS.isin(["AK", "HI", "PR"])]

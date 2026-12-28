@@ -1,0 +1,71 @@
+{
+ "status": "exploratory",
+ "events": {
+  "2025-02-Kentucky-Flooding": {
+   "n": 799,
+   "before": 1.25,
+   "typical_error_after_50": 0.113,
+   "typical_error_after_200": 0.055
+  },
+  "2025-04-Central U.S.-Flooding": {
+   "n": 1284,
+   "before": 1.16,
+   "typical_error_after_50": 0.108,
+   "typical_error_after_200": 0.044
+  },
+  "2025-12-Atmospheric River": {
+   "n": 696,
+   "before": 1.08,
+   "typical_error_after_50": 0.11,
+   "typical_error_after_200": 0.06
+  },
+  "Hurricane Beryl": {
+   "n": 1450,
+   "before": 1.65,
+   "typical_error_after_50": 0.158,
+   "typical_error_after_200": 0.124
+  },
+  "Hurricane Debby": {
+   "n": 1736,
+   "before": 1.31,
+   "typical_error_after_50": 0.105,
+   "typical_error_after_200": 0.065
+  },
+  "Hurricane Francine": {
+   "n": 1722,
+   "before": 1.05,
+   "typical_error_after_50": 0.095,
+   "typical_error_after_200": 0.044
+  },
+  "Hurricane Milton": {
+   "n": 14612,
+   "before": 1.46,
+   "typical_error_after_50": 0.136,
+   "typical_error_after_200": 0.09
+  },
+  "June South Florida Flooding": {
+   "n": 1139,
+   "before": 1.19,
+   "typical_error_after_50": 0.161,
+   "typical_error_after_200": 0.074
+  },
+  "Texas Spring Flooding": {
+   "n": 758,
+   "before": 1.06,
+   "typical_error_after_50": 0.085,
+   "typical_error_after_200": 0.047
+  },
+  "Tropical Cyclone Eight": {
+   "n": 655,
+   "before": 1.37,
+   "typical_error_after_50": 0.115,
+   "typical_error_after_200": 0.063
+  }
+ },
+ "typical_error": {
+  "before": 0.22,
+  "after_50": 0.112,
+  "after_200": 0.061
+ },
+ "limit": "Settled claims are drawn at random here. Real early settlements skew small."
+}

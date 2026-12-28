@@ -130,3 +130,11 @@ shifts are larger than within-storm scatter. The product therefore labels the ba
 typical range, not a guarantee, and shows the storm-calibration factor (learned from
 a storm's own settled claims) as the way to tighten it. Whether storm calibration also
 restores band coverage has not been tested and is the natural next experiment.
+
+## Update 2026-12-28: trained payment model
+
+The middle estimate now comes from a gradient-boosted model trained on settled claims (depth, building facts, whatever
+terms are known). On 37,527 unseen 2024-2025 claims it had lower error and better ranking than the depth tables described
+above, but totals ran 33% high until calibrated with settled claims. Details: `docs/PREREG_FORECAST.md`, part B.
+The deductible, valuation and limit now enter as model inputs, with the limit as a hard cap; the step-by-step
+arithmetic above still produces the fallback estimate, the contents estimate and the claim band.

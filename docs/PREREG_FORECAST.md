@@ -63,3 +63,48 @@ before). Two scenarios: all terms known; only the limit, depth and basic buildin
 **Limits stated in advance.** Conditional on a filed NFIP claim and on the RECORDED depth.
 Satellite or gauge depth errors add to this error and are measured separately.
 NFIP claims are not private-market claims.
+
+---
+
+# Results (each script run once, 2026-12-28, after the commit above)
+
+Full numbers: `outputs/forecast/forecast_check.json`, `outputs/forecast/claim_payment_check.json`.
+
+## Part A: all six rules met
+
+| Rule | Result |
+|---|---|
+| A1 | PASS. 138 storms: typical factor 1.51x, 67% within 2x (rain/wind table 3.06x, 38%; county history 5.4x, 25%) |
+| A2 | PASS. Top 2% of rows hold 84.5% of claims (table 72.5%, history 14.1%) |
+| A3 | PASS. The 80% range held 80.4% of storms |
+| A4 | PASS. Day 3: typical error 9%, 97% within 1.5x |
+| A5 | PASS, narrowly. 5% book, day 3: blend 1.199x, claims only 1.229x, forecast only 1.912x |
+| A6 | PASS, narrowly. 18 scored cyclones: 61% within 3x, rank correlation 0.66 |
+
+**Read these with the passes.**
+- The headline is carried by ordinary heavy-rain storms. The 30 tropical storms alone: 43% within 2x, typical factor 2.3x.
+- The worst storms are the worst misses. After the storm: Helene 57,613 actual vs 10,261; Ian 48,804 vs 18,511; Ida 27,895 vs 66,900.
+- Before landfall: Ian 48,804 vs 2,931; Helene 57,613 vs 4,184. There is no surge forecast in the inputs.
+  For 27 of all 50 cyclones there was no forecast at that time: NHC had not yet issued an official track.
+  Five more fell below the 100-claim or 100,000-policy threshold.
+- Most of the day-3 accuracy comes from the claims, not the weather model (claims only: 10% typical error).
+  For a 1% book, simple scaling of claims was slightly better at every horizon.
+- Dollars: typical factor 2.0x, 49% within 2x; the 80% range held 79%.
+- The test used final NOAA tracks and rain. Live runs use preliminary versions, which were not tested separately.
+
+## Part B: all three rules met
+
+37,527 claims. Normalised error, new vs shipped: 0.848 vs 1.032 (all terms known), 0.908 vs 0.939 (limited
+information). Rank correlation 0.50 vs 0.34, and 0.44 vs 0.30. B3: 8 of 12 events within 30%.
+
+**Read these with the passes.** Pooled totals ran 33% high in both scenarios. With limited information the OLD method had
+the better total (+10%). Beryl was worse with the new model in that scenario (1.24 vs 1.15).
+Exploratory follow-up (`claim_payment_calibration.json`): scaling by settled claims cuts the typical error of an event
+total from 22% to 11% after 50 claims and 6% after 200, with claims drawn at random.
+
+## What ships
+- `outputs/forecast/weather*`: weather-only claims model refitted on 1997-2025. Used live.
+- `outputs/forecast/replays.json`: past storms from the locked-test model (1997-2018), checked to reproduce this test.
+- `outputs/forecast/claim_payment.txt`: payment model refitted on 2016-2025 (281,760 claims).
+- The after-storm model that also uses tide and river gauges is NOT served live; it appears in replays only.
+Refitted models cannot be scored on the storms they now include. The next honest test is the 2026 season onward.
