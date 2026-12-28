@@ -25,3 +25,4 @@ outputs/models/
 
 # Raw NFIP claim downloads (regenerate with validation/nfip_loss_data.py)
 outputs/nfip_loss_cache/
+outputs/forecast_cache
