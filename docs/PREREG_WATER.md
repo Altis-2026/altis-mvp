@@ -26,3 +26,28 @@ no decision. If W1 passes alone it may be shown as a labelled second opinion.
 **Already seen.** Earlier models' results on both data sets, including that every radar signal
 so far found under 5% of flooded houses on the Brazos: the satellite passed after the peak,
 and houses and trees hide water. A water map cannot fix that; expect low recall.
+
+---
+# Results (scored once, 2026-12-29; `outputs/water_model_check.json`)
+
+**Not adopted. W1 and G1 failed, so the live analysis is unchanged and does not show it.**
+
+| | learned | current threshold |
+|---|---|---|
+| Test chips IoU | **0.63** (0.51-0.72) | 0.44 (0.31-0.56) |
+| Bolivia (unseen country) IoU | 0.58 (0.42-0.68) | **0.69** (0.46-0.79) |
+
+| 5,998 labelled houses | flagged | truly flooded | average flood rate | lift |
+|---|---|---|---|---|
+| Brazos | 222 | 38% | 37% | 1.05x |
+| San Jacinto (Harvey) | 162 | 32% | 38% | 0.84x |
+
+It found more flooded houses than the shipped detector (85 vs 0, and 52 vs 6; G2 passed), but
+its flags were no better than picking houses at random. The houses run first stopped on an
+Earth Engine memory limit before producing any score; it was rerun with smaller batches.
+
+**What this says.** A better water map does not fix house-level detection. The radar passed
+after the water had left most houses, and it cannot see water under trees or between
+buildings. More training labels of the same kind will not change that. What could: imagery
+within hours of the peak, longer-wavelength radar that sees through trees (NISAR), aerial
+photos, and depth from gauges and terrain.

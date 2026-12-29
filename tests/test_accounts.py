@@ -189,3 +189,12 @@ def test_email_alerts_reach_members_who_want_them(client, monkeypatch, storm):
     a = join(client, "a@alpha.test", "Alpha"); join(client, "b@beta.test", "Beta"); book(org_of(client, a), "AAAA1111")
     alerts.check_all()
     assert {t for t, _ in out} == {"a@alpha.test"} and len(out) == 2 and not any("Secret St" in b for _, b in out)
+
+
+def test_bad_codes_from_a_stranger_do_not_stop_others_joining(client):
+    boss = join(client, "boss2@alpha.test", "Alpha")
+    code = client.post("/api/account/invites", json={}, headers=boss).json()["code"]
+    for i in range(12):
+        assert client.post("/api/account/signup", json={"email": f"x{i}@evil.test", "password": PW, "invite": "nope"}).status_code == 400
+        assert client.post("/api/account/reset", json={"code": "nope", "password": PW}).status_code == 400
+    assert client.post("/api/account/signup", json={"email": "new@alpha.test", "password": PW, "invite": code}).status_code == 200

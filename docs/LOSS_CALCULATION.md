@@ -138,3 +138,11 @@ terms are known). On 37,527 unseen 2024-2025 claims it had lower error and bette
 above, but totals ran 33% high until calibrated with settled claims. Details: `docs/PREREG_FORECAST.md`, part B.
 The deductible, valuation and limit now enter as model inputs, with the limit as a hard cap; the step-by-step
 arithmetic above still produces the fallback estimate, the contents estimate and the claim band.
+
+## Update 2026-12-29: calibration blends in past storms
+
+The storm factor no longer relies on settled claims alone. It blends what 47 past storms showed about
+the model's bias with this storm's paid/predicted ratio, trusting the claims more as they accumulate
+(`backend/loss_calibration.py`, `validation/loss_blend_check.py`). Typical miss on the storm total: 20% after
+10 claims (38% on claims alone), 15% after 50 (17%), 8% after 200 (8%). The 80% range held 80-83% of the
+time. This was exploratory, and claims were drawn at random; in a real storm small claims settle first.

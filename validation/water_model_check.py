@@ -78,9 +78,9 @@ def houses(_):
 
         def part(q):
             fc = ee.FeatureCollection([ee.Feature(ee.Geometry.Point([r.longitude, r.latitude]).buffer(50), {"i": r.property_id}) for r in q.itertuples()])
-            return [(f["properties"]["i"], f["properties"].get("mean")) for f in img.reduceRegions(fc, ee.Reducer.mean(), 10).getInfo()["features"]]
+            return [(f["properties"]["i"], f["properties"].get("mean")) for f in img.reduceRegions(fc, ee.Reducer.mean(), 10, tileScale=8).getInfo()["features"]]
         with ThreadPoolExecutor(8) as ex:
-            v = dict(x for r in ex.map(part, [d.iloc[i:i + 100] for i in range(0, len(d), 100)]) for x in r)
+            v = dict(x for r in ex.map(part, [g.iloc[i:i + 25] for _, g in d.groupby([(d.latitude * 40).round(), (d.longitude * 40).round()]) for i in range(0, len(g), 25)]) for x in r)
         w = d.property_id.map(v).astype(float); t = d.truth_flooded.astype(bool); hit = w.fillna(0) >= .10; ship = d.max_depth_ft > .1; tp = int((hit & t).sum())
         o["houses"][ev] = {"n": len(d), "measured": int(w.notna().sum()), "flagged": int(hit.sum()), "flooded_found": tp, "flooded_total": int(t.sum()), "precision": round(tp / max(hit.sum(), 1), 3),
                            "base_rate": round(float(t.mean()), 3), "lift": round(tp / max(hit.sum(), 1) / float(t.mean()), 2), "shipped_found": int((ship & t).sum()), "shipped_flagged": int(ship.sum())}

@@ -14,6 +14,27 @@ Companion documents:
 
 ---
 
+## 000. DECEMBER 2026 UPDATE: FORECASTS, ACCOUNTS, ALERTS (newest)
+
+- **Claims forecast** (`docs/PREREG_FORECAST.md`): 138 unseen storms 2019-2025, 67% within 2x;
+  hurricanes and tropical storms alone 43%.
+- **2026 season, never used in building it: passed all 3 rules.** 14 storms, 57% within 2x
+  (rain-and-wind table 50%), typical miss 1.75x, 80% range held 71%. A quiet season.
+- **Storm surge before landfall: passed, adopted** (`docs/PREREG_SURGE.md`). Large misses shrink
+  (within 3x: 61% to 67% of 18 storms), but moderate storms now overshoot and the typical miss
+  got worse (1.80x to 2.43x). The app shows the number with and without surge. Ian and Helene
+  are still far too low. One scoring run was repeated after a coding slip; disclosed there.
+- **Settled-claims calibration** blends past-storm experience with this storm's payments:
+  typical miss 20% after 10 claims (38% before), 8% after 200. Exploratory, not pre-registered,
+  and tested on random draws; real early settlements skew small.
+- **Learned radar water map: failed, not used** (`docs/PREREG_WATER.md`). Better on test chips,
+  worse in an unseen country, and no better than chance at picking flooded houses.
+- **Company accounts and storm alerts**: `backend/accounts.py`, `backend/alerts.py`, setup in
+  `DEPLOYMENT.md`. Isolation sits in the database layer; `tests/test_accounts.py` checks every
+  portfolio route automatically.
+
+---
+
 ## 00. NOVEMBER 2026 UPDATE: FREE-DATA UPGRADES (read with §0–§3)
 
 A session on 2026-11-08 added free-data upgrades; full record and next steps

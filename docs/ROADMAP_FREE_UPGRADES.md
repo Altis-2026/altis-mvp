@@ -48,6 +48,7 @@ Flood Database from the event library.
 - **Ships if:** flagged properties show a clearly higher claim rate than unflagged ones in the same zips.
 
 ### B3. Put the learned water model into the real pipeline
+- **CLOSED (2026-12-29): built for Earth Engine, pre-registered, scored once, FAILED; not used.** See `docs/PREREG_WATER.md`. The limit at house level is when and how the radar looks, not the classifier.
 - **Why:** on independent hand labels, per-chip Otsu over-detects badly (precision 0.23); the learned model is far better on the test split. Our pipeline uses a guarded Otsu with a pre-event baseline, so the gap may be smaller there, but the risk is real.
 - **Status:** step (a) is done: the pipeline's guard fixes plain Otsu's over-detection (IoU 0.44 test / 0.69 Bolivia vs learned 0.63 / 0.61). The learned model is not yet a clear win; it needs more regions, especially cities, before it can replace the guard.
 - **How:** (a) done (see Part A). (b) Train an Earth Engine-native classifier (`ee.Classifier.smileGradientTreeBoost`) on the same features computed in Earth Engine, so it runs inside the live pipeline as an extra vote. (c) Add pre-event change features once a dataset with pre-event imagery is available (Sen1Floods11 has none).

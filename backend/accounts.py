@@ -66,6 +66,8 @@ def _sha(s: str) -> str:
     return hashlib.sha256(s.encode()).hexdigest()
 
 
+# Failed sign-ins are limited per email. Invite and reset codes are 144 random bits, so
+# guessing is hopeless, and a site-wide limit there would let a stranger lock everyone out.
 def _blocked(c, key):
     c.execute("DELETE FROM auth_failures WHERE at < ?", (time.time() - FAIL_WINDOW_S,))
     if c.execute("SELECT COUNT(*) FROM auth_failures WHERE key = ?", (key,)).fetchone()[0] >= MAX_FAILS:
@@ -172,17 +174,16 @@ def signup(body: dict, x_demo_password: str = Header(default=None)):
     invite, company = _text(body, "invite"), _text(body, "company", 80)
     c = _conn()
     try:
-        _blocked(c, "signup")
         if invite:
             r = c.execute("SELECT * FROM account_codes WHERE code_hash = ? AND kind = 'invite' AND expires > ?", (_sha(invite), time.time())).fetchone()
             if r is None:
-                _failed(c, "signup"); raise HTTPException(400, "That invite code is not valid or has expired. Ask your admin for a new one.")
+                raise HTTPException(400, "That invite code is not valid or has expired. Ask your admin for a new one.")
             org, role = r["org_id"], r["role"]
         else:
             if not company:
                 raise HTTPException(400, "Enter your company name, or an invite code.")
             if not access_code_ok(body.get("access_code") or x_demo_password):
-                _failed(c, "signup"); raise HTTPException(403, "The access code is needed to create a new company.")
+                raise HTTPException(403, "The access code is needed to create a new company.")
             org, role = secrets.token_hex(8), "admin"
         uid, hashed = secrets.token_hex(8), hash_password(pw)
         try:
@@ -293,10 +294,9 @@ def reset_code(request: Request, member_id: str):
 def reset(body: dict):
     new, code = _new_password(body), _text(body, "code"); c = _conn()
     try:
-        _blocked(c, "reset")
         r = c.execute("SELECT user_id FROM account_codes WHERE code_hash = ? AND kind = 'reset' AND expires > ?", (_sha(code), time.time())).fetchone()
         if r is None or c.execute("DELETE FROM account_codes WHERE code_hash = ?", (_sha(code),)).rowcount != 1:
-            c.rollback(); _failed(c, "reset"); raise HTTPException(400, "That reset code is not valid or has expired.")
+            c.rollback(); raise HTTPException(400, "That reset code is not valid or has expired.")
         _set_password(c, r["user_id"], new)
         return {"token": _start_session(c, r["user_id"])}
     finally:

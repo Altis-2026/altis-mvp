@@ -72,7 +72,8 @@ need zero infra experience — not because they're the only option. See
 6. **Attach a volume** so the database and cached imagery survive redeploys:
    Settings → Volumes → mount path `/data`. Without this, every redeploy
    starts from an empty database (fine for a stateless demo, not fine once
-   you're saving real portfolios between sessions).
+   you're saving real portfolios between sessions). **Company accounts live in this
+   database too: without the volume, every redeploy deletes them.**
 7. Deploy. Watch the logs for `✓ Altis backend ready` and confirm
    `https://<your-railway-domain>/api/health` returns `{"status":"ok",...}`.
 
@@ -101,9 +102,8 @@ That's a live, shareable product.
 
 ## Access gate (optional, recommended for a public link)
 
-The app has no real multi-tenant login — see the hardening checklist below
-for that. What it has instead, and what a public demo/YC link actually needs,
-is a **single shared password**: set `DEMO_PASSWORD` on the backend and every
+For a public demo link there is a **single shared password**, separate from the
+company accounts described in the next section: set `DEMO_PASSWORD` on the backend and every
 visitor sees a branded password screen before the app loads. Leave it unset
 and the app behaves exactly as it does locally — no prompt, no friction.
 
@@ -112,6 +112,23 @@ browser never pops its own native login dialog on a stray request; the
 frontend's `AccessGate` component owns the whole experience and every API
 call in `frontend/src/services/api.js` attaches the header automatically once
 you've entered the code once (cached in `sessionStorage` for the tab).
+
+## Company accounts and storm alerts
+
+**Accounts.** People sign in from the entry screen or the Operations panel. The first
+person creates the company (this needs the access code when `DEMO_PASSWORD` is set) and
+becomes its admin; the admin invites colleagues with single-use codes. Every portfolio,
+upload, note, run and alert belongs to one company, and the filter is in
+`backend/database.py`, below the endpoints. Anyone using only the shared access code sees the
+demo workspace, never a company's data. Forgotten passwords: an admin issues a reset
+code; if the only admin is locked out, run `python -m backend.accounts reset EMAIL` on the server.
+Not included: two-factor sign-in, single sign-on, email verification, an audit log,
+encryption of the database file. Live analysis still uses one shared Earth Engine account.
+
+**Alerts.** The server checks active Atlantic storms every `ALERT_CHECK_MINUTES`. A company
+admin can paste a Slack, Teams, Discord or Zapier link in the app. Email needs the `SMTP_*`
+variables below from any mail provider. Alerts need the server to stay awake: turn off
+app sleeping on the host. Run one server process; more would repeat the checks (not the alerts).
 
 ## Google Earth Engine in production
 
@@ -140,6 +157,8 @@ pretending live analysis works.
 | `DATA_DIR` | recommended in prod | where `altis.db` + cached thumbnails live; point at a mounted volume so they survive redeploys. Defaults to the repo directory (fine locally) |
 | `ALLOWED_ORIGINS` | recommended in prod | comma-separated exact frontend origin(s); defaults to `*` |
 | `DEMO_PASSWORD` | optional | turns on the shared-password gate; unset = fully open, same as today |
+| `ALERT_CHECK_MINUTES` | optional | minutes between storm checks; default 30, `0` turns them off |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `ALERT_FROM` | for email alerts | mail provider login and sender address; the connection must support STARTTLS (port 587) |
 | `PORT` | set by most hosts automatically | which port uvicorn binds; defaults to 8000 |
 | `VITE_MAPBOX_TOKEN` | frontend build | Mapbox GL JS token |
 | `VITE_API_BASE_URL` | frontend build, prod only | the deployed backend's `/api` origin; local dev doesn't need this (Vite proxies `/api` to `localhost:8000`) |
@@ -201,10 +220,8 @@ container volume. Serve them via signed URLs or a CDN.
       injected via env vars, never baked into the image or committed.
 - [x] **Public-link gate** — `DEMO_PASSWORD` shared-secret screen (see
       above). Not real auth — the next line is.
-- [ ] **Real auth** — put the app behind login (Clerk/Auth0/Cognito) before
-      any actual customer portfolio touches it. `DEMO_PASSWORD` is a demo
-      convenience, not multi-tenant security.
-- [ ] **Multi-tenancy** — scope portfolios/feedback/runs by an `org_id`.
+- [x] **Company accounts** and **isolation by company** (see above). Before a large
+      carrier's review, still add single sign-on, two-factor sign-in and an audit log.
 - [ ] **HTTPS + custom domain** — both Vercel and Railway provide HTTPS free;
       add a custom domain when you have one.
 - [ ] **Backups** — automated DB snapshots once on Postgres.

@@ -3,6 +3,8 @@ import { api } from '../services/api.js';
 import DataFreshness from './DataFreshness.jsx';
 import WatchCard from './WatchCard.jsx';
 import ForecastCard from './ForecastCard.jsx';
+import AlertsCard from './AlertsCard.jsx';
+import AccountCard from './AccountCard.jsx';
 
 /* OperationsPanel — closes the monitor → pipeline loop. The monitor service
    watches NHC/USGS feeds and, on a new flood event, enqueues a pipeline run
@@ -90,6 +92,8 @@ export default function OperationsPanel({ selectedEventMeta, portfolioBbox, port
 
         <WatchCard portfolioId={portfolioId} />
         <ForecastCard portfolioId={portfolioId} onMap={onForecastMap} />
+        <AlertsCard />
+        <AccountCard />
 
         {(selectedEventMeta || portfolioBbox) && (
           <DataFreshness
