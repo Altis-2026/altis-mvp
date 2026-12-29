@@ -337,27 +337,30 @@ def forecast_map(kind: str, storm_id: str, stage: str = Query("after", pattern="
 @router.get("/forecast/{kind}/{storm_id}/portfolio/{portfolio_id}")
 def forecast_portfolio(kind: str, storm_id: str, portfolio_id: str):
     """Expected claims in this book: county claim rate x properties insured there."""
-    from collections import Counter
-
     import numpy as np
     from backend.database import get_portfolio
-    from pipeline.forecast import model as M
-    from pipeline.forecast.live import band, county_of
     props = get_portfolio(portfolio_id)
     if not props:
         raise HTTPException(404, f"Portfolio '{portfolio_id}' not found.")
     if kind == "live":
         f = forecast_live(storm_id)
-        if not f.get("available"):
-            return f
-        rate = {c["fips"]: (c["name"], c["rate"]) for c in f["counties"]}
-        q = M.load("surge")[2]["lead_quantiles"]
-    elif kind == "replay":
-        s = _replay(storm_id)
-        rate = {c[0]: (c[1], c[2] / c[5]) for c in s["counties"]}
-        q = {"0.1": float(np.log(s["after_low"] / s["after"])), "0.9": float(np.log(s["after_high"] / s["after"]))}
-    else:
+        return book_forecast(props, f) if f.get("available") else f
+    if kind != "replay":
         raise HTTPException(404, "kind must be live or replay")
+    s = _replay(storm_id)
+    return _book(props, {c[0]: (c[1], c[2] / c[5]) for c in s["counties"]},
+                 {"0.1": float(np.log(s["after_low"] / s["after"])), "0.9": float(np.log(s["after_high"] / s["after"]))})
+
+
+def book_forecast(props: list, f: dict) -> dict:
+    """Expected claims in one book from a live forecast."""
+    from pipeline.forecast import model as M
+    return _book(props, {c["fips"]: (c["name"], c["rate"]) for c in f["counties"]}, M.load("surge")[2]["lead_quantiles"])
+
+
+def _book(props, rate, q) -> dict:
+    from collections import Counter
+    from pipeline.forecast.live import band, county_of
     pts = [(float(p["latitude"]), float(p["longitude"])) for p in props if p.get("latitude") and p.get("longitude")]
     n = Counter(county_of(a, b) for a, b in pts)
     rows = [{"fips": k, "name": rate[k][0], "properties": v, "rate": round(rate[k][1], 5), "claims": round(rate[k][1] * v, 2)}
