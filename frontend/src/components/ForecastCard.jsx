@@ -81,7 +81,11 @@ export default function ForecastCard({ portfolioId, onMap }) {
       {ready && live && (
         <div style={{ marginTop: 10 }}>
           <Big value={n0(data.total)} label={`claims expected (range ${n0(data.low)} to ${n0(data.high)})`} />
-          <div style={muted}>NOAA rain run {data.weather_run}. {data.note || 'Forecasts made before landfall usually came in low, and storm surge is not included. Plan for the range, not the middle number.'}</div>
+          {data.without_surge != null && <Line label="From rain and wind alone" value={n0(data.without_surge)} />}
+          <div style={muted}>
+            NOAA rain run {data.weather_run}.{SURGE[data.surge_source] ? ` ${SURGE[data.surge_source]}` : ''}{' '}
+            {data.note || 'On past storms the surge number was closer for the largest storms but too high for many moderate ones. Plan for the range, not the middle number.'}
+          </div>
         </div>
       )}
 
@@ -89,7 +93,8 @@ export default function ForecastCard({ portfolioId, onMap }) {
         <div style={{ marginTop: 10 }}>
           <Line label="Actual claims" value={n0(data.actual)} strong />
           {data.before != null
-            ? <Line label={`Forecast before landfall (${data.before_issued})`} value={n0(data.before)} />
+            ? <Line label={`Forecast before landfall (${data.before_issued})`} value={n0(data.before)}
+                    sub={data.before_no_surge != null ? `${n0(data.before_no_surge)} from rain and wind alone` : undefined} />
             : <Line label="Forecast before landfall" value="not available" />}
           <Line label="Forecast after the storm" value={n0(data.after)} sub={`range ${n0(data.after_low)} to ${n0(data.after_high)}`} />
           <Line label="After 3 days of opened claims" value={n0(data.updated['3'][0])} sub={`range ${n0(data.updated['3'][1])} to ${n0(data.updated['3'][2])}`} />
@@ -133,13 +138,15 @@ export default function ForecastCard({ portfolioId, onMap }) {
           forecasts were within 2x of the real count ({pct(t.lookup_table.within_2x)} for a rain and wind table). For hurricanes and tropical storms
           alone it was {pct(t.tropical.within_2x)}. With 3 days of claims, the typical miss was {Math.round((t.day3.typical_factor - 1) * 100)}%.
           Before landfall, {pct(t.before_landfall.within_3x)} of {t.before_landfall.n} storms were within 3x, and Ian and Helene
-          were badly under-forecast. For {t.no_forecast_available} of {t.storms_total} storms there was no usable forecast a day ahead.
+          were still badly under-forecast. For {t.no_forecast_available} of {t.storms_total} storms there was no usable forecast a day ahead.
+          {t.season_2026 && ` On the 2026 season, never used in building it, ${pct(t.season_2026.within_2x)} of ${t.season_2026.n} storms were within 2x once the weather was known (${pct(t.season_2026.lookup_within_2x)} for the table).`}
         </div>
       )}
     </div>
   );
 }
 
+const SURGE = { nhc: "Storm surge is from the Hurricane Center's own forecast.", physics: 'Storm surge is from our physics model, because the Hurricane Center has not published one yet.' };
 const col = (stage) => ({ after: 2, actual: 3, before: 4 }[stage]);
 
 function EarlyClaims({ base, isBook, live }) {

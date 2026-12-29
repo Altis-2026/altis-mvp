@@ -4,7 +4,8 @@
                 with the first 24 hours of each day's GFS run
   rain ahead    latest 00 UTC GFS run, 5 days
   track         NHC positions so far + the current official forecast
-The model is the weather-only claims model. Ranges come from forecasts issued
+  surge         the Hurricane Center's surge forecast when published, else our physics
+The headline uses the surge model; the rain-and-wind-only number is given beside it. Ranges come from forecasts issued
 before landfall in the locked test, which are wide: see `lead_quantiles`.
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from . import dataset, lead, model as M
+from . import dataset, lead, model as M, surge
 from .sources import CACHE, LIVE, NCG, counties, parse_ncg
 
 UA = {"User-Agent": "altis-forecast/1.0"}
@@ -129,8 +130,8 @@ def band(pred, q):
 def forecast(storm: str, now: pd.Timestamp | None = None, active: bool = True) -> dict:
     """County claims forecast for one storm as of `now` (UTC)."""
     now = now or pd.Timestamp.now("UTC").tz_localize(None)
-    loaded = M.load("weather")
-    if loaded is None:
+    loaded, plain = M.load("surge"), M.load("weather")
+    if loaded is None or plain is None:
         return {"available": False, "reason": "The forecast model is not installed."}
     counts, severity, meta = loaded
     issue = rain = None
@@ -152,14 +153,18 @@ def forecast(storm: str, now: pd.Timestamp | None = None, active: bool = True) -
     if not len(ep):
         return {**base, "total": 0, "low": 0, "high": 0, "counties": [], "policies": 0,
                 "note": "The current forecast track does not bring this storm within 300 km of a US county."}
+    sg, source = surge.forecast_features(storm, issue, trk)
+    ep = surge.attach(ep, sg)
+    dry = float((plain[0].predict(ep[plain[2]["features"]]) * ep.pol.to_numpy(float)).sum() * np.exp(plain[2]["calibration"]["log_mean"]))
     ep = ep.assign(n=M.predict(ep, counts, severity, meta["features"])[0] * np.exp(meta["calibration"]["log_mean"]))
     g = ep.groupby("fips").agg(claims=("n", "sum"), policies=("pol", "max"), wind=("tc_wind", "max"), rain=("ptot", "max"),
-                               dist=("tc_dist", "min")).sort_values("claims", ascending=False)
+                               dist=("tc_dist", "min"), surge=("sg_max", "max")).sort_values("claims", ascending=False)
     lo, hi = band(g.claims.sum(), meta["lead_quantiles"])
     names = county_meta()
     return {**base, "total": round(float(g.claims.sum())), "low": round(lo), "high": round(hi), "policies": int(g.policies.sum()),
+            "without_surge": round(dry), "surge_source": source,
             "counties": [{"fips": f, "name": f"{names.name[f]}, {names.state[f]}", "claims": round(float(r.claims), 1),
-                          "policies": int(r.policies), "rate": round(float(r.claims / r.policies), 5), "rain_mm": round(float(r.rain)),
+                          "policies": int(r.policies), "rate": round(float(r.claims / r.policies), 5), "rain_mm": round(float(r.rain)), "surge_m": round(float(r.surge), 1),
                           "closest_km": round(float(r.dist))} for f, r in g.iterrows()]}
 
 

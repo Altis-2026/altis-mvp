@@ -20,7 +20,8 @@ from .sources import ROOT
 OUT = ROOT / "outputs" / "forecast"
 WATER = ["tide", "tide_ex", "surge_land", "river"]
 WEATHER_FEATURES = [f for f in FEATURES if f not in WATER]
-INCREASING = {"p1", "p3", "p7", "ptot", "p3_ratio", "tc_wind", "hist_rate", "tide", "tide_ex", "surge_land", "river"}
+# surge features may only raise a forecast
+INCREASING = {"sg_max", "sg_eta", "sg_flood", "sg_deep", "sg_wet", "sg_dep", "sg_levee", "p1", "p3", "p7", "ptot", "p3_ratio", "tc_wind", "hist_rate", "tide", "tide_ex", "surge_land", "river"}
 PARAMS = dict(objective="tweedie", tweedie_variance_power=1.5, num_leaves=31, min_child_samples=200, learning_rate=0.04,
               feature_fraction=0.6, bagging_fraction=0.7, bagging_freq=1, lambda_l2=5, verbose=-1, seed=0, num_threads=4)
 ROUNDS = 400

@@ -104,3 +104,32 @@ def test_portfolio_share(monkeypatch):
     monkeypatch.setattr(database, "get_portfolio", lambda pid: [{"latitude": 27.9, "longitude": -82.7}] * 400 + [{"latitude": 39.7, "longitude": -105}])
     b = client.get("/api/forecast/replay/AL142024/portfolio/p").json()
     assert b["properties"] == 401 and b["in_affected_counties"] == 400 and 0 < b["low"] < b["expected_claims"] < b["high"] <= 401
+
+
+def test_surge_map_is_monotone_and_only_floods_the_coast_it_hits():
+    from pipeline.forecast import surge as G
+    t = pd.date_range("2024-09-26", periods=30, freq="h")
+    def trk(wind): return pd.DataFrame({"t": t, "lat": np.linspace(24, 31, 30), "lon": np.linspace(-85.5, -83.5, 30), "wind": float(wind), "r34": 200.0, "storm": "X", "name": "X"})
+    weak, strong = (G.storm_features(trk(w)).set_index("fips") for w in (60, 120))
+    assert strong.sg_max.max() > weak.sg_max.max() > 0.3
+    assert strong.sg_max["12123"] > 5 * max(strong.sg_max["36103"] - weak.sg_max["36103"], 0.01)      # Big Bend, not Long Island
+    assert (strong.sg_flood >= strong.sg_deep - 1e-9).all() and strong.sg_flood.max() <= 1
+    far = trk(100).assign(lon=-61.0, lat=20.0)
+    assert G.storm_features(far) is None
+    e = G.attach(pd.DataFrame({"storm": ["X", None], "fips": ["12123", "17031"]}), strong.reset_index().assign(storm="X"))
+    assert e.sg_max[0] > 0 and e.sg_max[1] == 0
+
+
+def test_track_files_keep_the_storm_size():
+    head = "AL, 14, 2024100900, , BEST, 0, 245N, 850W, 130, 920, HU, "
+    txt = head + "34, NEQ, 150, 140, 90, 120\n" + head + "64, NEQ, 30, 30, 20, 30\n"
+    d = live.parse_best_track(txt, pd.Timestamp("2024-10-10"))
+    assert len(d) == 1 and d.r34[0] == 150 and d.lon[0] == -85.0
+
+
+def test_published_surge_results_match_the_shipped_replays():
+    chk = json.loads((OUT / "surge_check.json").read_text()); rep = {s["storm_id"]: s for s in json.loads((OUT / "replays.json").read_text())["storms"]}
+    assert all(chk["S"]["decision"].values()) and all(chk["N"]["decision"].values())
+    for s in chk["S"]["storms"]:
+        if s["id"] in rep and rep[s["id"]]["before"] is not None:
+            assert abs(rep[s["id"]]["before"] - s["surge"]) <= 1 and rep[s["id"]]["before_no_surge"] == s["shipped"]

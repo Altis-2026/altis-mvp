@@ -294,11 +294,15 @@ def forecast_index():
         act, err = [], "NHC is not reachable right now."
     chk = OUTPUT_DIR / "forecast" / "forecast_check.json"
     c = json.loads(chk.read_text()) if chk.exists() else None
+    sg = OUTPUT_DIR / "forecast" / "surge_check.json"
+    g = json.loads(sg.read_text()) if sg.exists() else None
     return {"active": act, "error": err,
             "replays": [{k: s[k] for k in ("storm_id", "name", "year", "actual", "after", "before")} for s in _replays()],
             "tested": c and {"years": c["test"], "after_storm": c["after_storm"]["model"], "tropical": c["after_storm"]["model_tropical_only"],
                              "lookup_table": c["after_storm"]["lookup_table"], "day3": c["with_early_claims"]["3"]["combined"],
-                             "before_landfall": c["before_landfall"]["scored"], "no_forecast_available": c["before_landfall"]["no_forecast_available"],
+                             "before_landfall": g["S"]["before_landfall"]["surge"] if g else c["before_landfall"]["scored"],
+                             "before_landfall_without_surge": c["before_landfall"]["scored"],
+                             "season_2026": g and {**g["N"]["storms"]["shipped"], "lookup_within_2x": g["N"]["storms"]["lookup_table"]["within_2x"]}, "no_forecast_available": c["before_landfall"]["no_forecast_available"],
                              "storms_total": len(c["before_landfall"]["storms"])}}
 
 
@@ -347,7 +351,7 @@ def forecast_portfolio(kind: str, storm_id: str, portfolio_id: str):
         if not f.get("available"):
             return f
         rate = {c["fips"]: (c["name"], c["rate"]) for c in f["counties"]}
-        q = M.load("weather")[2]["lead_quantiles"]
+        q = M.load("surge")[2]["lead_quantiles"]
     elif kind == "replay":
         s = _replay(storm_id)
         rate = {c[0]: (c[1], c[2] / c[5]) for c in s["counties"]}
@@ -377,11 +381,11 @@ def forecast_early_claims(body: dict):
     if day not in (3, 7, 14) or not (0 < f <= 1e7) or not (0 <= o <= 1e7):
         raise HTTPException(400, "day must be 3, 7 or 14; forecast must be above 0 and opened at least 0.")
     loaded = M.load("weather")
-    if loaded is None:
+    if loaded is None or M.load("surge") is None:
         raise HTTPException(503, "The forecast model is not installed.")
     meta = loaded[2]; cal = dict(meta["calibration"], log_mean=0.0)       # `forecast` is already centred
     if body.get("before_landfall"):
-        cal["log_sd"] = max(cal["log_sd"], meta["lead_log_sd"])
+        cal["log_sd"] = max(cal["log_sd"], M.load("surge")[2]["lead_log_sd"])
     b, lo, hi = M.update(f, o, day, cal)
     return {"final": round(float(b[0]), 1), "low": round(float(lo[0]), 1), "high": round(float(hi[0]), 1),
             "typically_reported_by_now": round(float(2.718281828 ** cal["reporting"][str(day)]["log_share"]), 2)}
