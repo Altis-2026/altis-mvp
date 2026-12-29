@@ -126,7 +126,7 @@ def test_storm_factor_recovers_the_true_scale_and_is_idempotent():
     pred = rng.uniform(5000, 60000, 300)
     paid = pred * 1.3 * rng.uniform(0.7, 1.3, 300)
     r = lc.storm_factor(pred, paid)
-    assert r["ok"] and 1.2 < r["factor"] < 1.4 and r["ci95"][0] < r["factor"] < r["ci95"][1]
+    assert r["ok"] and 1.2 < r["factor"] < 1.4 and r["range80"][0] < 1.3 < r["range80"][1]
     rows = [{"property_id": f"P{i}", "policy_number": str(i), "severity_low_usd": 100, "severity_mid_usd": 200,
              "severity_high_usd": 300, "total_mid_usd": 200} for i in range(5)]
     lc.apply_factor(rows, 2.0, {"P0"})
@@ -147,7 +147,23 @@ def test_match_rows_uses_original_prediction_and_skips_duplicates():
                                            {"property_id": "A", "paid_amount": 50},       # duplicate of A
                                            {"policy_number": "2", "paid_amount": 25},
                                            {"policy_number": "999", "paid_amount": 1}])   # no match
-    assert pred == [8.0, 20.0] and paid == [9.0, 25.0] and ids == {"A", "B"}
+    assert pred == [8.0, 20.0] and paid == [9.0, 25.0] and ids == {"A": 9.0, "B": 25.0}
+
+
+def test_few_claims_lean_on_past_storms_and_many_do_not():
+    few, many = lc.storm_factor([10000] * 10, [30000] * 10), lc.storm_factor([10000] * 2000, [30000] * 2000)
+    assert few["from_claims_alone"] == 3.0 and 1.0 < few["factor"] < many["factor"] and abs(many["factor"] - 3) < 0.1
+    assert few["range80"][1] - few["range80"][0] > many["range80"][1] - many["range80"][0]
+
+
+def test_settled_rows_take_the_payment_and_no_estimate_passes_the_policy_limit():
+    rows = [{"property_id": "A", "coverage_amount": 1000, "severity_low_usd": 500, "severity_mid_usd": 800, "severity_high_usd": 900, "contents_mid_usd": 10},
+            {"property_id": "B", "coverage_amount": 1000, "severity_low_usd": 500, "severity_mid_usd": 800, "severity_high_usd": 900, "contents_mid_usd": 10}]
+    t = lc.apply_factor(rows, 2.0, {"A": 650.0})
+    assert rows[0]["severity_mid_usd"] == 650 and rows[1]["severity_mid_usd"] == 1000 and rows[1]["contents_mid_usd"] == 20
+    assert t["est_loss_mid_usd"] == 1650
+    lc.apply_factor(rows, 1.0, {})
+    assert rows[0]["severity_mid_usd"] == 800
 
 
 # ── upload fields ───────────────────────────────────────────────────────────
@@ -203,9 +219,9 @@ def test_calibrate_endpoint_scales_and_is_idempotent(monkeypatch):
         r = c.post("/api/portfolio/X/calibrate-losses", json=body)
         assert r.status_code == 200, r.text
         j = r.json()
-        assert j["factor"] == 1.5 and j["matched"] == 60 and j["new_totals"]["est_loss_mid_usd"] == 900000
+        assert 1.3 < j["factor"] < 1.5 and j["matched"] == 60 and j["new_totals"]["est_loss_mid_usd"] == 900000
         assert store["meta"]["exposure"]["storm_calibration"]["n_settled"] == 60
         r2 = c.post("/api/portfolio/X/calibrate-losses", json=body)          # same data again: same answer, no stacking
-        assert r2.json()["factor"] == 1.5 and r2.json()["new_totals"]["est_loss_mid_usd"] == 900000
+        assert r2.json()["factor"] == j["factor"] and r2.json()["new_totals"]["est_loss_mid_usd"] == 900000
         assert c.post("/api/portfolio/X/calibrate-losses", json={"settled": body["settled"][:5]}).status_code == 422
         assert c.post("/api/portfolio/X/calibrate-losses", json={"settled": []}).status_code == 400

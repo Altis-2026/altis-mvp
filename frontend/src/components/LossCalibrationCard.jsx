@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { api } from '../services/api.js';
 
-/* LossCalibrationCard — paste the first settled claims (policy number and
-   amount paid) and Altis learns this storm's dollar scale and rescales the
-   whole book. On four held-out storms the uncalibrated total was off by up to
-   about 30%; after 200 settled claims it was typically within 6%, after 1,000
-   within 2.5% (docs/PREREG_LOSS_MODEL.md). */
+/* LossCalibrationCard: paste the first settled claims (policy number and amount
+   paid) and Altis learns this storm's dollar scale and rescales the whole book.
+   Tested on 47 storms from 2020-2025 (validation/loss_blend_check.py). */
 
 const money = (v) => (v == null ? '—' : `$${Math.round(v).toLocaleString()}`);
 
@@ -47,8 +45,8 @@ export default function LossCalibrationCard({ portfolioId, exposure, onDone }) {
       <div style={sec}>Calibrate to settled claims</div>
       <div style={{ ...muted, marginBottom: 8 }}>
         Paste building claims your team has already settled (policy number, building amount paid; contents are not calibrated). Altis learns this storm's
-        dollar scale and rescales the rest of the book. Typical accuracy of the storm total: about 9% after 50
-        settled claims, 6% after 200, 2.5% after 1,000 (tested on four held-out storms).
+        dollar scale and rescales the rest of the book. You need at least 10. On 47 past storms the total was typically within 20% after
+        10 settled claims, 15% after 50 and 8% after 200.
       </div>
       {applied && !result && (
         <div style={{ ...muted, color: 'var(--teal)', marginBottom: 8 }}>
@@ -77,10 +75,10 @@ export default function LossCalibrationCard({ portfolioId, exposure, onDone }) {
       {result && (
         <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 'var(--r-md)',
                       background: 'rgba(76,175,130,0.06)', border: '1px solid rgba(76,175,130,0.22)' }}>
-          <Row label="Storm scale factor" value={`×${result.factor} (95%: ${result.ci95[0]}–${result.ci95[1]})`} />
+          <Row label="Storm scale factor" value={`×${result.factor} (80% range ${result.range80[0]} to ${result.range80[1]})`} />
           <Row label="Settled claims matched" value={`${result.matched.toLocaleString()} of ${result.submitted.toLocaleString()}`} />
           <Row label="Book loss estimate now" value={money(result.new_totals.est_loss_mid_usd)} />
-          {result.low_n && <div style={{ ...muted, color: '#FFB347', marginTop: 4 }}>Fewer than 100 claims: treat the factor as provisional.</div>}
+          {result.low_n && <div style={{ ...muted, color: '#FFB347', marginTop: 4 }}>Fewer than 100 claims, so past storms still carry part of the weight. Treat this as provisional.</div>}
           <div style={{ ...muted, marginTop: 6 }}>{result.note}</div>
         </div>
       )}

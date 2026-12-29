@@ -204,7 +204,7 @@ def calibrate_losses(portfolio_id: str, body: dict):
     if not isinstance(settled, list) or not settled:
         raise HTTPException(400, "Provide a non-empty 'settled' list.")
     pred, paid, ids = match_rows(rows, settled[:50000])
-    res = storm_factor(pred, paid)
+    res = storm_factor(pred, paid, trained=any(r.get("net_payment_model") for r in rows))
     if not res["ok"]:
         raise HTTPException(422, f"{res['reason']} (matched {res['n']} of {len(settled)}).")
     totals = apply_factor(rows, res["factor"], ids)
@@ -212,13 +212,13 @@ def calibrate_losses(portfolio_id: str, body: dict):
     meta = get_analysis_meta(portfolio_id, "live") or {}
     exp = meta.get("exposure") or {}
     exp.update(totals)
-    exp["storm_calibration"] = {"factor": res["factor"], "ci95": res["ci95"], "n_settled": res["n"]}
+    exp["storm_calibration"] = {"factor": res["factor"], "range80": res["range80"], "n_settled": res["n"]}
     meta["exposure"] = exp
     save_analysis_meta(portfolio_id, "live", meta)
     return {**res, "matched": res["n"], "submitted": len(settled), "new_totals": totals,
-            "note": ("Early-settling claims skew small, so a factor from few claims can be biased low; the "
-                     "interval covers sampling error only. Validated: after 200 settled claims the storm "
-                     "total was typically within 6% (docs/PREREG_LOSS_MODEL.md).")}
+            "note": ("Early settlements are often the smaller claims, so this factor can start low. Add more "
+                     "settled claims as they close. On 2020-2025 storms the total was typically within 20% after "
+                     "10 settled claims, 15% after 50 and 8% after 200.")}
 
 
 # ── NOAA post-storm aerial imagery ───────────────────────────────────────────
