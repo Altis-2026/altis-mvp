@@ -1,0 +1,763 @@
+{
+ "S": {
+  "train": [
+   1997,
+   2018
+  ],
+  "test": [
+   2019,
+   2025
+  ],
+  "before_landfall": {
+   "shipped": {
+    "n": 18,
+    "typical_factor": 1.796,
+    "within_1.25x": 0.167,
+    "within_1.5x": 0.333,
+    "within_2x": 0.556,
+    "within_3x": 0.611,
+    "rank": 0.662,
+    "rms_log": 1.488
+   },
+   "surge": {
+    "n": 18,
+    "typical_factor": 2.429,
+    "within_1.25x": 0.167,
+    "within_1.5x": 0.333,
+    "within_2x": 0.444,
+    "within_3x": 0.667,
+    "rank": 0.662,
+    "rms_log": 1.321
+   }
+  },
+  "perfect_weather_tropical": {
+   "shipped": {
+    "n": 30,
+    "typical_factor": 2.015,
+    "within_1.25x": 0.2,
+    "within_1.5x": 0.333,
+    "within_2x": 0.5,
+    "within_3x": 0.6,
+    "rank": 0.748,
+    "rms_log": 1.123
+   },
+   "surge": {
+    "n": 30,
+    "typical_factor": 1.935,
+    "within_1.25x": 0.133,
+    "within_1.5x": 0.333,
+    "within_2x": 0.533,
+    "within_3x": 0.633,
+    "rank": 0.804,
+    "rms_log": 1.056
+   }
+  },
+  "storms": [
+   {
+    "storm": "ARTHUR",
+    "id": "AL012020",
+    "issued": "2020-05-15",
+    "actual": 19,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "ALEX",
+    "id": "AL012022",
+    "issued": "2022-06-03",
+    "actual": 346,
+    "shipped": 355.0,
+    "surge": 432.0,
+    "pol": 974100.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "BARRY",
+    "id": "AL022019",
+    "issued": "2019-07-10",
+    "actual": 1319,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "BERTHA",
+    "id": "AL022020",
+    "issued": "2020-05-26",
+    "actual": 69,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "BILL",
+    "id": "AL022021",
+    "issued": "2021-06-13",
+    "actual": 2,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "ARLENE",
+    "id": "AL022023",
+    "issued": "2023-06-01",
+    "actual": 0,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "BERYL",
+    "id": "AL022024",
+    "issued": "2024-07-06",
+    "actual": 2578,
+    "shipped": 173.0,
+    "surge": 465.0,
+    "pol": 637388.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "CRISTOBAL",
+    "id": "AL032020",
+    "issued": "2020-06-06",
+    "actual": 248,
+    "shipped": 129.0,
+    "surge": 217.0,
+    "pol": 590009.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "CLAUDETTE",
+    "id": "AL032021",
+    "issued": "2021-06-17",
+    "actual": 447,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "COLIN",
+    "id": "AL032022",
+    "issued": "2022-06-30",
+    "actual": 28,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "CHANTAL",
+    "id": "AL032025",
+    "issued": "2025-07-04",
+    "actual": 333,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "DANNY",
+    "id": "AL042021",
+    "issued": "2021-06-27",
+    "actual": 4,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "DEBBY",
+    "id": "AL042024",
+    "issued": "2024-08-02",
+    "actual": 2328,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "DEXTER",
+    "id": "AL042025",
+    "issued": "2025-08-01",
+    "actual": 1,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "DORIAN",
+    "id": "AL052019",
+    "issued": "2019-08-31",
+    "actual": 1501,
+    "shipped": 2519.0,
+    "surge": 9096.0,
+    "pol": 1239147.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "ELSA",
+    "id": "AL052021",
+    "issued": "2021-07-05",
+    "actual": 518,
+    "shipped": 280.0,
+    "surge": 417.0,
+    "pol": 1680513.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "FAY",
+    "id": "AL062020",
+    "issued": "2020-07-08",
+    "actual": 102,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "FRED",
+    "id": "AL062021",
+    "issued": "2021-08-14",
+    "actual": 96,
+    "shipped": 22.0,
+    "surge": 24.0,
+    "pol": 508186.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "FRANCINE",
+    "id": "AL062024",
+    "issued": "2024-09-08",
+    "actual": 2115,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "FERNAND",
+    "id": "AL072019",
+    "issued": "2019-09-03",
+    "actual": 0,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "HANNA",
+    "id": "AL082020",
+    "issued": "2020-07-23",
+    "actual": 1120,
+    "shipped": 67.0,
+    "surge": 99.0,
+    "pol": 935581.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "HENRI",
+    "id": "AL082021",
+    "issued": "2021-08-21",
+    "actual": 449,
+    "shipped": 272.0,
+    "surge": 888.0,
+    "pol": 417486.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "HUMBERTO",
+    "id": "AL092019",
+    "issued": "2019-09-14",
+    "actual": 4,
+    "shipped": 4.0,
+    "surge": 4.0,
+    "pol": 121922.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "ISAIAS",
+    "id": "AL092020",
+    "issued": "2020-07-31",
+    "actual": 2933,
+    "shipped": 256.0,
+    "surge": 277.0,
+    "pol": 1728754.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "IDA",
+    "id": "AL092021",
+    "issued": "2021-08-28",
+    "actual": 27895,
+    "shipped": 39076.0,
+    "surge": 41502.0,
+    "pol": 559616.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "IAN",
+    "id": "AL092022",
+    "issued": "2022-09-26",
+    "actual": 48804,
+    "shipped": 2931.0,
+    "surge": 9421.0,
+    "pol": 821026.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "HAROLD",
+    "id": "AL092023",
+    "issued": "2023-08-21",
+    "actual": 8,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "HELENE",
+    "id": "AL092024",
+    "issued": "2024-09-25",
+    "actual": 57613,
+    "shipped": 4184.0,
+    "surge": 20642.0,
+    "pol": 512698.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "IDALIA",
+    "id": "AL102023",
+    "issued": "2023-08-28",
+    "actual": 5534,
+    "shipped": 2044.0,
+    "surge": 7171.0,
+    "pol": 905135.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "IMELDA",
+    "id": "AL112019",
+    "issued": "2019-09-16",
+    "actual": 10946,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "KYLE",
+    "id": "AL122020",
+    "issued": "2020-08-13",
+    "actual": 37,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "LAURA",
+    "id": "AL132020",
+    "issued": "2020-08-25",
+    "actual": 1364,
+    "shipped": 1727.0,
+    "surge": 4086.0,
+    "pol": 974538.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "MINDY",
+    "id": "AL132021",
+    "issued": "2021-09-07",
+    "actual": 27,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "LEE",
+    "id": "AL132023",
+    "issued": "2023-09-15",
+    "actual": 0,
+    "shipped": 2.0,
+    "surge": 11.0,
+    "pol": 10928.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "MELISSA",
+    "id": "AL142019",
+    "issued": "2019-10-07",
+    "actual": 66,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "MARCO",
+    "id": "AL142020",
+    "issued": "2020-08-23",
+    "actual": 34,
+    "shipped": 426.0,
+    "surge": 1359.0,
+    "pol": 673966.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "NICHOLAS",
+    "id": "AL142021",
+    "issued": "2021-09-12",
+    "actual": 368,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "MILTON",
+    "id": "AL142024",
+    "issued": "2024-10-08",
+    "actual": 21625,
+    "shipped": 23085.0,
+    "surge": 35165.0,
+    "pol": 1046726.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "OMAR",
+    "id": "AL152020",
+    "issued": "2020-08-31",
+    "actual": 0,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "ODETTE",
+    "id": "AL152021",
+    "issued": "2021-09-16",
+    "actual": 0,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "NESTOR",
+    "id": "AL162019",
+    "issued": "2019-10-17",
+    "actual": 19,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "OPHELIA",
+    "id": "AL162023",
+    "issued": "2023-09-21",
+    "actual": 161,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "OLGA",
+    "id": "AL172019",
+    "issued": "2019-10-25",
+    "actual": 80,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "NICOLE",
+    "id": "AL172022",
+    "issued": "2022-11-08",
+    "actual": 1677,
+    "shipped": 90.0,
+    "surge": 135.0,
+    "pol": 1754269.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "SALLY",
+    "id": "AL192020",
+    "issued": "2020-09-11",
+    "actual": 4912,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "WANDA",
+    "id": "AL212021",
+    "issued": "2021-10-24",
+    "actual": 43,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "BETA",
+    "id": "AL222020",
+    "issued": "2020-09-19",
+    "actual": 369,
+    "shipped": 274.0,
+    "surge": 471.0,
+    "pol": 777509.0,
+    "surge_input": "physics"
+   },
+   {
+    "storm": "DELTA",
+    "id": "AL262020",
+    "issued": "2020-10-08",
+    "actual": 2159,
+    "shipped": 2405.0,
+    "surge": 5357.0,
+    "pol": 1129226.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "ZETA",
+    "id": "AL282020",
+    "issued": "2020-10-27",
+    "actual": 1348,
+    "shipped": 219.0,
+    "surge": 552.0,
+    "pol": 992286.0,
+    "surge_input": "nhc"
+   },
+   {
+    "storm": "ETA",
+    "id": "AL292020",
+    "issued": "2020-11-07",
+    "actual": 3435,
+    "shipped": 622.0,
+    "surge": 803.0,
+    "pol": 843959.0,
+    "surge_input": "physics"
+   }
+  ],
+  "decision": {
+   "S1_rms_5pct_lower": true,
+   "S2_within_3x_not_lower": true,
+   "S3_perfect_weather_not_worse": true
+  }
+ },
+ "N": {
+  "period": [
+   "2026-01-01",
+   "2026-10-15"
+  ],
+  "rows": 4766,
+  "claims_in_rows": 5983,
+  "claims_in_scored_storms": 4044,
+  "storms": {
+   "shipped": {
+    "n": 14,
+    "typical_factor": 1.748,
+    "within_1.25x": 0.214,
+    "within_1.5x": 0.286,
+    "within_2x": 0.571,
+    "within_3x": 0.786,
+    "rank": 0.631,
+    "rms_log": 0.786
+   },
+   "surge": {
+    "n": 14,
+    "typical_factor": 1.878,
+    "within_1.25x": 0.214,
+    "within_1.5x": 0.286,
+    "within_2x": 0.571,
+    "within_3x": 0.786,
+    "rank": 0.547,
+    "rms_log": 0.798
+   },
+   "lookup_table": {
+    "n": 14,
+    "typical_factor": 2.097,
+    "within_1.25x": 0.214,
+    "within_1.5x": 0.286,
+    "within_2x": 0.5,
+    "within_3x": 0.571,
+    "rank": 0.464,
+    "rms_log": 1.206
+   },
+   "county_history": {
+    "n": 14,
+    "typical_factor": 6.172,
+    "within_1.25x": 0.0,
+    "within_1.5x": 0.214,
+    "within_2x": 0.214,
+    "within_3x": 0.214,
+    "rank": 0.007,
+    "rms_log": 1.997
+   }
+  },
+  "range_80_coverage": 0.714,
+  "claims_in_top_2pct_of_rows": 0.379,
+  "total_forecast_over_actual": 0.98,
+  "largest": [
+   {
+    "group": "W202639",
+    "actual": 1111,
+    "shipped": 329,
+    "surge": 290,
+    "lookup_table": 262,
+    "county_history": 792
+   },
+   {
+    "group": "W202625",
+    "actual": 994,
+    "shipped": 375,
+    "surge": 397,
+    "lookup_table": 1910,
+    "county_history": 1291
+   },
+   {
+    "group": "AL092026",
+    "actual": 448,
+    "shipped": 1658,
+    "surge": 1424,
+    "lookup_table": 6775,
+    "county_history": 324
+   },
+   {
+    "group": "W202640",
+    "actual": 373,
+    "shipped": 214,
+    "surge": 200,
+    "lookup_table": 418,
+    "county_history": 2412
+   },
+   {
+    "group": "W202629",
+    "actual": 207,
+    "shipped": 196,
+    "surge": 192,
+    "lookup_table": 504,
+    "county_history": 1779
+   },
+   {
+    "group": "AL012026",
+    "actual": 205,
+    "shipped": 223,
+    "surge": 171,
+    "lookup_table": 735,
+    "county_history": 1365
+   },
+   {
+    "group": "W202631",
+    "actual": 122,
+    "shipped": 199,
+    "surge": 235,
+    "lookup_table": 119,
+    "county_history": 986
+   },
+   {
+    "group": "W202630",
+    "actual": 121,
+    "shipped": 95,
+    "surge": 97,
+    "lookup_table": 117,
+    "county_history": 649
+   },
+   {
+    "group": "W202634",
+    "actual": 104,
+    "shipped": 237,
+    "surge": 231,
+    "lookup_table": 169,
+    "county_history": 1719
+   },
+   {
+    "group": "W202621",
+    "actual": 97,
+    "shipped": 193,
+    "surge": 210,
+    "lookup_table": 422,
+    "county_history": 2345
+   },
+   {
+    "group": "W202626",
+    "actual": 93,
+    "shipped": 157,
+    "surge": 173,
+    "lookup_table": 70,
+    "county_history": 378
+   },
+   {
+    "group": "W202638",
+    "actual": 87,
+    "shipped": 131,
+    "surge": 130,
+    "lookup_table": 142,
+    "county_history": 553
+   }
+  ],
+  "named_storms_before_landfall": [
+   {
+    "storm": "AL012026",
+    "id": "AL012026",
+    "issued": "2026-06-16",
+    "actual": 205,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "AL022026",
+    "id": "AL022026",
+    "issued": "2026-07-19",
+    "actual": 7,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "AL052026",
+    "id": "AL052026",
+    "issued": "2026-08-30",
+    "actual": 21,
+    "shipped": NaN,
+    "surge": NaN,
+    "pol": 0.0,
+    "surge_input": NaN
+   },
+   {
+    "storm": "AL092026",
+    "id": "AL092026",
+    "issued": "2026-10-08",
+    "actual": 448,
+    "shipped": 815.0,
+    "surge": 1517.0,
+    "pol": 343399.0,
+    "surge_input": "nhc"
+   }
+  ],
+  "before_landfall_scored": null,
+  "decision": {
+   "N1_beats_both_baselines": true,
+   "N2_55pct_within_2x": true,
+   "N3_range_70_to_90pct": true
+  }
+ }
+}

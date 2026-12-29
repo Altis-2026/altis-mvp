@@ -1,0 +1,351 @@
+{
+ "n_train": 244233,
+ "n_test": 37527,
+ "events": {
+  "Hurricane Milton": 14612,
+  "unnamed": 10519,
+  "Hurricane Debby": 1736,
+  "Hurricane Francine": 1722,
+  "Hurricane Beryl": 1450,
+  "2025-04-Central U.S.-Flooding": 1284,
+  "June South Florida Flooding": 1139,
+  "2025-02-Kentucky-Flooding": 799,
+  "Texas Spring Flooding": 758,
+  "2025-12-Atmospheric River": 696,
+  "Tropical Cyclone Eight": 655,
+  "2025-07-NYC Metro Area-Flooding": 460
+ },
+ "scenarios": {
+  "all_terms_known": {
+   "new": {
+    "nmae": 0.848,
+    "agg": 1.328,
+    "rank": 0.497
+   },
+   "shipped": {
+    "nmae": 1.032,
+    "agg": 1.39,
+    "rank": 0.339
+   },
+   "nmae_diff_ci95_by_event": [
+    -0.214,
+    -0.148
+   ],
+   "by_event": {
+    "Hurricane Milton": {
+     "new": {
+      "nmae": 0.952,
+      "agg": 1.449,
+      "rank": 0.402
+     },
+     "shipped": {
+      "nmae": 1.14,
+      "agg": 1.42,
+      "rank": 0.22
+     }
+    },
+    "unnamed": {
+     "new": {
+      "nmae": 0.839,
+      "agg": 1.267,
+      "rank": 0.518
+     },
+     "shipped": {
+      "nmae": 1.022,
+      "agg": 1.45,
+      "rank": 0.386
+     }
+    },
+    "Hurricane Debby": {
+     "new": {
+      "nmae": 0.792,
+      "agg": 1.303,
+      "rank": 0.517
+     },
+     "shipped": {
+      "nmae": 0.925,
+      "agg": 1.328,
+      "rank": 0.38
+     }
+    },
+    "Hurricane Francine": {
+     "new": {
+      "nmae": 0.594,
+      "agg": 1.039,
+      "rank": 0.5
+     },
+     "shipped": {
+      "nmae": 0.66,
+      "agg": 1.009,
+      "rank": 0.346
+     }
+    },
+    "Hurricane Beryl": {
+     "new": {
+      "nmae": 1.009,
+      "agg": 1.509,
+      "rank": 0.496
+     },
+     "shipped": {
+      "nmae": 1.171,
+      "agg": 1.706,
+      "rank": 0.361
+     }
+    },
+    "2025-04-Central U.S.-Flooding": {
+     "new": {
+      "nmae": 0.623,
+      "agg": 1.203,
+      "rank": 0.601
+     },
+     "shipped": {
+      "nmae": 0.792,
+      "agg": 1.255,
+      "rank": 0.379
+     }
+    },
+    "June South Florida Flooding": {
+     "new": {
+      "nmae": 0.804,
+      "agg": 1.208,
+      "rank": 0.453
+     },
+     "shipped": {
+      "nmae": 1.224,
+      "agg": 1.687,
+      "rank": 0.399
+     }
+    },
+    "2025-02-Kentucky-Flooding": {
+     "new": {
+      "nmae": 0.713,
+      "agg": 1.32,
+      "rank": 0.522
+     },
+     "shipped": {
+      "nmae": 0.855,
+      "agg": 1.37,
+      "rank": 0.351
+     }
+    },
+    "Texas Spring Flooding": {
+     "new": {
+      "nmae": 0.491,
+      "agg": 1.084,
+      "rank": 0.675
+     },
+     "shipped": {
+      "nmae": 0.55,
+      "agg": 0.976,
+      "rank": 0.549
+     }
+    },
+    "2025-12-Atmospheric River": {
+     "new": {
+      "nmae": 0.663,
+      "agg": 1.079,
+      "rank": 0.495
+     },
+     "shipped": {
+      "nmae": 0.801,
+      "agg": 1.145,
+      "rank": 0.301
+     }
+    },
+    "Tropical Cyclone Eight": {
+     "new": {
+      "nmae": 0.816,
+      "agg": 1.217,
+      "rank": 0.461
+     },
+     "shipped": {
+      "nmae": 1.245,
+      "agg": 1.805,
+      "rank": 0.171
+     }
+    },
+    "2025-07-NYC Metro Area-Flooding": {
+     "new": {
+      "nmae": 0.788,
+      "agg": 1.327,
+      "rank": 0.536
+     },
+     "shipped": {
+      "nmae": 0.971,
+      "agg": 1.51,
+      "rank": 0.465
+     }
+    }
+   }
+  },
+  "limit_and_building_only": {
+   "new": {
+    "nmae": 0.908,
+    "agg": 1.33,
+    "rank": 0.441
+   },
+   "shipped": {
+    "nmae": 0.939,
+    "agg": 1.099,
+    "rank": 0.304
+   },
+   "nmae_diff_ci95_by_event": [
+    -0.076,
+    -0.018
+   ],
+   "by_event": {
+    "Hurricane Milton": {
+     "new": {
+      "nmae": 1.003,
+      "agg": 1.461,
+      "rank": 0.356
+     },
+     "shipped": {
+      "nmae": 1.014,
+      "agg": 1.152,
+      "rank": 0.193
+     }
+    },
+    "unnamed": {
+     "new": {
+      "nmae": 0.901,
+      "agg": 1.251,
+      "rank": 0.449
+     },
+     "shipped": {
+      "nmae": 0.929,
+      "agg": 1.098,
+      "rank": 0.321
+     }
+    },
+    "Hurricane Debby": {
+     "new": {
+      "nmae": 0.864,
+      "agg": 1.314,
+      "rank": 0.453
+     },
+     "shipped": {
+      "nmae": 0.897,
+      "agg": 1.089,
+      "rank": 0.343
+     }
+    },
+    "Hurricane Francine": {
+     "new": {
+      "nmae": 0.604,
+      "agg": 1.046,
+      "rank": 0.499
+     },
+     "shipped": {
+      "nmae": 0.661,
+      "agg": 0.861,
+      "rank": 0.34
+     }
+    },
+    "Hurricane Beryl": {
+     "new": {
+      "nmae": 1.238,
+      "agg": 1.652,
+      "rank": 0.326
+     },
+     "shipped": {
+      "nmae": 1.148,
+      "agg": 1.394,
+      "rank": 0.233
+     }
+    },
+    "2025-04-Central U.S.-Flooding": {
+     "new": {
+      "nmae": 0.663,
+      "agg": 1.16,
+      "rank": 0.552
+     },
+     "shipped": {
+      "nmae": 0.773,
+      "agg": 0.965,
+      "rank": 0.334
+     }
+    },
+    "June South Florida Flooding": {
+     "new": {
+      "nmae": 0.845,
+      "agg": 1.188,
+      "rank": 0.438
+     },
+     "shipped": {
+      "nmae": 0.977,
+      "agg": 1.218,
+      "rank": 0.408
+     }
+    },
+    "2025-02-Kentucky-Flooding": {
+     "new": {
+      "nmae": 0.788,
+      "agg": 1.254,
+      "rank": 0.442
+     },
+     "shipped": {
+      "nmae": 0.834,
+      "agg": 1.017,
+      "rank": 0.281
+     }
+    },
+    "Texas Spring Flooding": {
+     "new": {
+      "nmae": 0.532,
+      "agg": 1.058,
+      "rank": 0.628
+     },
+     "shipped": {
+      "nmae": 0.593,
+      "agg": 0.781,
+      "rank": 0.532
+     }
+    },
+    "2025-12-Atmospheric River": {
+     "new": {
+      "nmae": 0.714,
+      "agg": 1.08,
+      "rank": 0.419
+     },
+     "shipped": {
+      "nmae": 0.764,
+      "agg": 0.942,
+      "rank": 0.225
+     }
+    },
+    "Tropical Cyclone Eight": {
+     "new": {
+      "nmae": 0.902,
+      "agg": 1.369,
+      "rank": 0.356
+     },
+     "shipped": {
+      "nmae": 1.081,
+      "agg": 1.513,
+      "rank": 0.158
+     }
+    },
+    "2025-07-NYC Metro Area-Flooding": {
+     "new": {
+      "nmae": 0.808,
+      "agg": 1.241,
+      "rank": 0.48
+     },
+     "shipped": {
+      "nmae": 0.825,
+      "agg": 1.083,
+      "rank": 0.416
+     }
+    }
+   }
+  }
+ },
+ "decision": {
+  "B1_lower_error_ci_below_0_both": true,
+  "B2_better_ranking_both": true,
+  "B3_event_totals_within_30pct": "8/12 (need >= 60%)",
+  "B3_pass": true,
+  "pass": true
+ }
+}

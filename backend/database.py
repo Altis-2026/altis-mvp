@@ -8,6 +8,7 @@ import json
 import os
 import sqlite3
 import uuid
+from contextvars import ContextVar
 from datetime import datetime
 import pandas as pd
 import numpy as np
@@ -113,6 +114,25 @@ def get_event_stats(df: pd.DataFrame) -> dict:
         'pct_remote':       round(remote_total / total * 100, 1) if total > 0 else 0,
         'gauge_conflicts':  int(df['gauge_conflict'].sum()) if 'gauge_conflict' in df.columns else None,
     }
+
+
+# ── Company isolation ─────────────────────────────────────────────────────────
+# The company whose data this request may see. None = the shared demo workspace.
+# Set once per request by backend/accounts.py. Every query below on company data
+# filters on it, so an unset value can only ever show demo data.
+current_org: ContextVar = ContextVar('current_org', default=None)
+
+
+def _mine(conn, portfolio_id: str) -> bool:
+    """Does this portfolio belong to the current company?"""
+    row = conn.execute("SELECT org_id FROM portfolios WHERE id = ?", (portfolio_id,)).fetchone()
+    return (row[0] if row else None) == current_org.get()
+
+
+def _must_be_mine(conn, portfolio_id: str):
+    if not _mine(conn, portfolio_id):
+        conn.close()
+        raise PermissionError("That portfolio belongs to another company.")
 
 
 # ── SQLite: portfolios ────────────────────────────────────────────────────────
@@ -226,6 +246,14 @@ def init_db():
             note TEXT
         )
     """)
+    for table in ('portfolios', 'pending_uploads', 'adjuster_feedback', 'pipeline_runs'):
+        try:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN org_id TEXT")
+        except sqlite3.OperationalError:
+            pass  # column already exists
+    from backend import accounts, alerts
+    accounts.init(conn)
+    alerts.init(conn)
     conn.commit()
     conn.close()
 
@@ -233,12 +261,14 @@ def init_db():
 def save_portfolio(portfolio_id: str, properties: list, center: dict,
                    geocoded_count: int):
     conn = sqlite3.connect(str(DB_PATH))
+    if conn.execute("SELECT 1 FROM portfolios WHERE id = ?", (portfolio_id,)).fetchone():
+        _must_be_mine(conn, portfolio_id)
     conn.execute("""
         INSERT OR REPLACE INTO portfolios
-        (id, total_count, geocoded_count, center_lat, center_lon)
-        VALUES (?, ?, ?, ?, ?)
+        (id, total_count, geocoded_count, center_lat, center_lon, org_id)
+        VALUES (?, ?, ?, ?, ?, ?)
     """, (portfolio_id, len(properties), geocoded_count,
-          center['lat'], center['lon']))
+          center['lat'], center['lon'], current_org.get()))
 
     conn.executemany("""
         INSERT OR REPLACE INTO portfolio_properties
@@ -258,20 +288,24 @@ def save_portfolio(portfolio_id: str, properties: list, center: dict,
 
 
 def list_portfolios() -> list:
-    """Return summary metadata for every saved portfolio, newest first."""
+    """Summary metadata for the current company's portfolios, newest first."""
     conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
     rows = conn.execute("""
         SELECT id, created_at, total_count, geocoded_count, center_lat, center_lon
         FROM portfolios
+        WHERE org_id IS ?
         ORDER BY created_at DESC
-    """).fetchall()
+    """, (current_org.get(),)).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
 
 def get_portfolio(portfolio_id: str) -> list | None:
     conn = sqlite3.connect(str(DB_PATH))
+    if not _mine(conn, portfolio_id):
+        conn.close()
+        return None
     conn.row_factory = sqlite3.Row
     rows = conn.execute(
         "SELECT * FROM portfolio_properties WHERE portfolio_id = ?",
@@ -307,6 +341,7 @@ _NATIVE_RESULT_KEYS = {
 def save_analysis_results(portfolio_id: str, event_id: str, results: list):
     import json as _json
     conn = sqlite3.connect(str(DB_PATH))
+    _must_be_mine(conn, portfolio_id)
     conn.executemany("""
         INSERT OR REPLACE INTO analysis_results
         (portfolio_id, event_id, property_id, impact_class,
@@ -325,6 +360,9 @@ def save_analysis_results(portfolio_id: str, event_id: str, results: list):
 def get_analysis_results(portfolio_id: str, event_id: str) -> list | None:
     import json as _json
     conn = sqlite3.connect(str(DB_PATH))
+    if not _mine(conn, portfolio_id):
+        conn.close()
+        return None
     conn.row_factory = sqlite3.Row
     rows = conn.execute("""
         SELECT pp.*, ar.impact_class, ar.max_depth_ft, ar.pct_flooded,
@@ -361,6 +399,7 @@ def get_analysis_results(portfolio_id: str, event_id: str) -> list | None:
 def save_analysis_meta(portfolio_id: str, event_id: str, meta: dict):
     import json as _json
     conn = sqlite3.connect(str(DB_PATH))
+    _must_be_mine(conn, portfolio_id)
     conn.execute("""
         INSERT OR REPLACE INTO analysis_meta (portfolio_id, event_id, meta_json)
         VALUES (?, ?, ?)
@@ -372,6 +411,9 @@ def save_analysis_meta(portfolio_id: str, event_id: str, meta: dict):
 def get_analysis_meta(portfolio_id: str, event_id: str) -> dict | None:
     import json as _json
     conn = sqlite3.connect(str(DB_PATH))
+    if not _mine(conn, portfolio_id):
+        conn.close()
+        return None
     row = conn.execute(
         "SELECT meta_json FROM analysis_meta WHERE portfolio_id = ? AND event_id = ?",
         (portfolio_id, event_id)).fetchone()
@@ -386,15 +428,17 @@ def get_analysis_meta(portfolio_id: str, event_id: str) -> dict | None:
 
 def get_analyzed_depth(property_id: str) -> float | None:
     """
-    Largest flood depth recorded for a property across any saved portfolio
-    analysis. Lets the SAR thumbnail endpoint render the flood signature for
+    Largest flood depth recorded for a property across the current company's
+    saved analyses. Lets the SAR thumbnail endpoint render the flood signature for
     an *uploaded* property once it has been analyzed against an event — event
     data alone doesn't know about portfolio property ids.
     """
     conn = sqlite3.connect(str(DB_PATH))
     row = conn.execute(
-        "SELECT MAX(max_depth_ft) FROM analysis_results WHERE property_id = ?",
-        (property_id,),
+        """SELECT MAX(r.max_depth_ft) FROM analysis_results r
+           LEFT JOIN portfolios p ON p.id = r.portfolio_id
+           WHERE r.property_id = ? AND p.org_id IS ?""",
+        (property_id, current_org.get()),
     ).fetchone()
     conn.close()
     return float(row[0]) if row and row[0] is not None else None
@@ -424,9 +468,9 @@ def save_pending_upload(filename: str, raw_rows: list, suggested_mapping: dict) 
     upload_id = uuid.uuid4().hex[:12]
     conn = sqlite3.connect(str(DB_PATH))
     conn.execute("""
-        INSERT INTO pending_uploads (id, filename, raw_json, suggested_mapping_json)
-        VALUES (?, ?, ?, ?)
-    """, (upload_id, filename, json.dumps(raw_rows), json.dumps(suggested_mapping)))
+        INSERT INTO pending_uploads (id, filename, raw_json, suggested_mapping_json, org_id)
+        VALUES (?, ?, ?, ?, ?)
+    """, (upload_id, filename, json.dumps(raw_rows), json.dumps(suggested_mapping), current_org.get()))
     conn.commit()
     conn.close()
     return upload_id
@@ -436,7 +480,7 @@ def get_pending_upload(upload_id: str) -> dict | None:
     conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
     row = conn.execute(
-        "SELECT * FROM pending_uploads WHERE id = ?", (upload_id,)
+        "SELECT * FROM pending_uploads WHERE id = ? AND org_id IS ?", (upload_id, current_org.get())
     ).fetchone()
     conn.close()
     if row is None:
@@ -449,7 +493,7 @@ def get_pending_upload(upload_id: str) -> dict | None:
 
 def delete_pending_upload(upload_id: str):
     conn = sqlite3.connect(str(DB_PATH))
-    conn.execute("DELETE FROM pending_uploads WHERE id = ?", (upload_id,))
+    conn.execute("DELETE FROM pending_uploads WHERE id = ? AND org_id IS ?", (upload_id, current_org.get()))
     conn.commit()
     conn.close()
 
@@ -493,11 +537,11 @@ def save_feedback(property_id: str, event_id: str, agree: bool,
         INSERT INTO adjuster_feedback
         (property_id, event_id, portfolio_id, agree, original_class,
          corrected_class, note, address,
-         first_floor_type, storeys_observed, has_basement)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         first_floor_type, storeys_observed, has_basement, org_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (property_id, event_id, portfolio_id, 1 if agree else 0,
           original_class, corrected_class, note, address,
-          ff, storeys, basement))
+          ff, storeys, basement, current_org.get()))
     conn.commit()
     fid = cur.lastrowid
     conn.close()
@@ -510,9 +554,9 @@ def get_feedback_for_event(event_id: str) -> list:
     conn.row_factory = sqlite3.Row
     rows = conn.execute("""
         SELECT * FROM adjuster_feedback
-        WHERE event_id = ?
+        WHERE event_id = ? AND org_id IS ?
         ORDER BY created_at DESC
-    """, (event_id,)).fetchall()
+    """, (event_id, current_org.get())).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
@@ -525,8 +569,8 @@ def get_feedback_summary(event_id: str) -> dict:
                COALESCE(SUM(agree), 0) AS agreed,
                COALESCE(SUM(CASE WHEN corrected_class != '' AND corrected_class IS NOT NULL
                                  THEN 1 ELSE 0 END), 0) AS corrected
-        FROM adjuster_feedback WHERE event_id = ?
-    """, (event_id,)).fetchone()
+        FROM adjuster_feedback WHERE event_id = ? AND org_id IS ?
+    """, (event_id, current_org.get())).fetchone()
     conn.close()
     total, agreed, corrected = (row[0] or 0), (row[1] or 0), (row[2] or 0)
     return {'total': total, 'agreed': agreed,
@@ -542,10 +586,10 @@ def save_run(title: str, source: str, event_id: str = '', status: str = 'queued'
     conn = sqlite3.connect(str(DB_PATH))
     conn.execute("""
         INSERT INTO pipeline_runs
-        (id, detected_at, event_id, title, source, status, bbox_json, note)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        (id, detected_at, event_id, title, source, status, bbox_json, note, org_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (run_id, detected_at or datetime.utcnow().isoformat(), event_id, title,
-          source, status, json.dumps(bbox) if bbox else None, note))
+          source, status, json.dumps(bbox) if bbox else None, note, current_org.get()))
     conn.commit()
     conn.close()
     return get_run(run_id)
@@ -554,7 +598,8 @@ def save_run(title: str, source: str, event_id: str = '', status: str = 'queued'
 def get_run(run_id: str) -> dict | None:
     conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
-    row = conn.execute("SELECT * FROM pipeline_runs WHERE id = ?", (run_id,)).fetchone()
+    row = conn.execute("SELECT * FROM pipeline_runs WHERE id = ? AND org_id IS ?",
+                       (run_id, current_org.get())).fetchone()
     conn.close()
     if row is None:
         return None
@@ -566,8 +611,11 @@ def get_run(run_id: str) -> dict | None:
 def list_runs(limit: int = 50) -> list:
     conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
+    # storms found by the monitor are public news, so every company sees those
     rows = conn.execute(
-        "SELECT * FROM pipeline_runs ORDER BY created_at DESC LIMIT ?", (limit,)
+        """SELECT * FROM pipeline_runs
+           WHERE org_id IS ? OR (org_id IS NULL AND source LIKE 'monitor:%')
+           ORDER BY created_at DESC LIMIT ?""", (current_org.get(), limit)
     ).fetchall()
     conn.close()
     out = []
@@ -580,6 +628,7 @@ def list_runs(limit: int = 50) -> list:
 
 def update_run_status(run_id: str, status: str):
     conn = sqlite3.connect(str(DB_PATH))
-    conn.execute("UPDATE pipeline_runs SET status = ? WHERE id = ?", (status, run_id))
+    conn.execute("UPDATE pipeline_runs SET status = ? WHERE id = ? AND org_id IS ?",
+                 (status, run_id, current_org.get()))
     conn.commit()
     conn.close()

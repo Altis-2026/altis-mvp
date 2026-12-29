@@ -26,3 +26,7 @@ reportlab>=4.0.0
 # extent (validation/extent_check.py). Validation-only; the pipeline and the
 # backend do not import it.
 shapely>=2.0.0
+
+# Trained forecast and claim-payment models (pipeline/forecast, pipeline/claim_model).
+# Training also needs scikit-learn and pyarrow; the server does not.
+lightgbm>=4.5.0

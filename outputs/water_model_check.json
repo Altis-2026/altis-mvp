@@ -1,0 +1,118 @@
+{
+ "chips": {
+  "learned": {
+   "test": {
+    "n_chips": 90,
+    "iou": 0.6334,
+    "precision": 0.7933,
+    "recall": 0.7586,
+    "f1": 0.7756,
+    "iou_ci95": [
+     0.5097,
+     0.7211
+    ],
+    "precision_ci95": [
+     0.6866,
+     0.8554
+    ],
+    "recall_ci95": [
+     0.6258,
+     0.8495
+    ]
+   },
+   "bolivia": {
+    "n_chips": 15,
+    "iou": 0.5826,
+    "precision": 0.8806,
+    "recall": 0.6326,
+    "f1": 0.7363,
+    "iou_ci95": [
+     0.4195,
+     0.6833
+    ],
+    "precision_ci95": [
+     0.7381,
+     0.9332
+    ],
+    "recall_ci95": [
+     0.4907,
+     0.7265
+    ]
+   }
+  },
+  "guarded_threshold": {
+   "test": {
+    "n_chips": 90,
+    "iou": 0.4392,
+    "precision": 0.6326,
+    "recall": 0.5896,
+    "f1": 0.6104,
+    "iou_ci95": [
+     0.3142,
+     0.5607
+    ],
+    "precision_ci95": [
+     0.4772,
+     0.7756
+    ],
+    "recall_ci95": [
+     0.4358,
+     0.7378
+    ],
+    "n_fallback": 51
+   },
+   "bolivia": {
+    "n_chips": 15,
+    "iou": 0.6853,
+    "precision": 0.8418,
+    "recall": 0.7865,
+    "f1": 0.8132,
+    "iou_ci95": [
+     0.4646,
+     0.7945
+    ],
+    "precision_ci95": [
+     0.6158,
+     0.9293
+    ],
+    "recall_ci95": [
+     0.5972,
+     0.8674
+    ],
+    "n_fallback": 7
+   }
+  },
+  "W1": false
+ },
+ "houses": {
+  "brazos": {
+   "n": 2999,
+   "measured": 2999,
+   "flagged": 222,
+   "flooded_found": 85,
+   "flooded_total": 1095,
+   "precision": 0.383,
+   "base_rate": 0.365,
+   "lift": 1.05,
+   "shipped_found": 0,
+   "shipped_flagged": 2
+  },
+  "harvey": {
+   "n": 2999,
+   "measured": 2999,
+   "flagged": 162,
+   "flooded_found": 52,
+   "flooded_total": 1150,
+   "precision": 0.321,
+   "base_rate": 0.383,
+   "lift": 0.84,
+   "shipped_found": 6,
+   "shipped_flagged": 8
+  }
+ },
+ "decision": {
+  "W1": false,
+  "G1": false,
+  "G2": true
+ }
+}

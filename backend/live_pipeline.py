@@ -44,6 +44,29 @@ def gee_available() -> bool:
     return bool(GEE_SERVICE_ACCOUNT_KEY or GEE_SERVICE_ACCOUNT_KEY_JSON)
 
 
+def _trained_payment(out, prop, t, nsi, row, cov, depth, ffe, sev_ci, basement, occ):
+    """Replace the depth-table estimate with the trained payment model
+    (pipeline/claim_model.py; locked test in docs/PREREG_FORECAST.md part B)."""
+    from pipeline import claim_model as cm
+    import re as _re
+    story = nsi.get('num_story'); built = str(nsi.get('med_yr_blt') or '')
+    known = dict(limit=cov, acv=t.get('acv_value'), rc=t.get('replacement_cost'), valuation=t.get('valuation_basis'),
+                 deductible=t.get('deductible'), residential=not occ or str(occ).upper().startswith('RES'),
+                 basement=(2 if basement else 0) if nsi else None, floors=min(3, float(story)) if story else None,
+                 age=max(0, datetime.now().year - int(built[:4])) if _re.match(r'^(1[789]|20)\d\d', built) else None)
+    def at(shift):
+        return cm.predict_payment(depth_ground_ft=max(0.0, depth + shift),
+                                  depth_floor_ft=None if ffe is None else ffe + shift, **known)
+    mid = at(0.0)
+    if mid is None:
+        return
+    lo, hi = at(-sev_ci), at(sev_ci)
+    out['mid_depth_tables'] = out['mid']
+    out['low'], out['mid'], out['high'] = round(min(mid, lo or 0.0)), round(mid), round(max(mid, hi or mid))
+    out['expected_damage_pct'] = round(100 * mid / cov, 1)
+    out['payment_model'] = 'trained_on_claims'
+
+
 def _net_loss(prop, nsi, row, sev_ci, duration_days):
     """Net-of-terms expected loss via pipeline.loss_model, or None.
 
@@ -75,6 +98,22 @@ def _net_loss(prop, nsi, row, sev_ci, duration_days):
                            segment=seg, model=model)
     if not out:
         return None
+    out['payment_model'] = 'depth_tables'
+    try:
+        _trained_payment(out, prop, t, nsi, row, cov, depth, ffe, sev_ci, basement, occ)
+    except Exception:  # noqa: BLE001 - keep the depth-table estimate if the trained model cannot load
+        pass
+    try:
+        from pipeline.conformal import widen_band
+        known = all(v is not None for v in (t.get('deductible'), t.get('valuation_basis'),
+                                            t.get('acv_value'), t.get('replacement_cost')))
+        lo, hi, info = widen_band(out['claim_p10'], out['claim_p90'], cov, known, basis)
+        if info:
+            out['claim_p10_raw'], out['claim_p90_raw'] = out['claim_p10'], out['claim_p90']
+            # the band may only be widened, so its tested coverage still holds
+            out['claim_p10'], out['claim_p90'], out['claim_band'] = min(lo, out['mid']), max(hi, out['mid']), info
+    except Exception:  # noqa: BLE001 - the band is advisory; never block the estimate
+        pass
     # The model is calibrated on US NFIP claims; say so when it is applied elsewhere.
     lat, lon = prop.get('latitude'), prop.get('longitude')
     try:
@@ -679,9 +718,11 @@ def analyze_portfolio_live(props: list, event_date: str = None,
             'loss_method':       ('claims_calibrated_net_of_terms' if net else ('national_curve_gross' if sev else None)),
             'net_claim_p10_usd': net['claim_p10'] if net else None,
             'net_claim_p90_usd': net['claim_p90'] if net else None,
+            'net_claim_band': net.get('claim_band') if net else None,
             'net_terms_provenance': net['terms_provenance'] if net else None,
             'net_support_claims': net['support_claims'] if net else None,
             'net_depth_basis':   net['depth_basis'] if net else None,
+            'net_payment_model': net.get('payment_model') if net else None,
             'net_outside_calibration_region': net.get('outside_calibration_region') if net else None,
             'gross_physical_mid_usd': sev['mid'] if sev else None,
             # ── Phase 3: which curve produced the number, what depth it was

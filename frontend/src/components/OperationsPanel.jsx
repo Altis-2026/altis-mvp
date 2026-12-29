@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api.js';
 import DataFreshness from './DataFreshness.jsx';
 import WatchCard from './WatchCard.jsx';
+import ForecastCard from './ForecastCard.jsx';
+import AlertsCard from './AlertsCard.jsx';
+import AccountCard from './AccountCard.jsx';
 
 /* OperationsPanel — closes the monitor → pipeline loop. The monitor service
    watches NHC/USGS feeds and, on a new flood event, enqueues a pipeline run
@@ -29,7 +32,7 @@ function ago(iso) {
   } catch { return ''; }
 }
 
-export default function OperationsPanel({ selectedEventMeta, portfolioBbox, portfolioId }) {
+export default function OperationsPanel({ selectedEventMeta, portfolioBbox, portfolioId, onForecastMap }) {
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -88,6 +91,9 @@ export default function OperationsPanel({ selectedEventMeta, portfolioBbox, port
         </div>
 
         <WatchCard portfolioId={portfolioId} />
+        <ForecastCard portfolioId={portfolioId} onMap={onForecastMap} />
+        <AlertsCard />
+        <AccountCard />
 
         {(selectedEventMeta || portfolioBbox) && (
           <DataFreshness

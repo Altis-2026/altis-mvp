@@ -25,7 +25,6 @@ Endpoints:
 """
 import os
 import io
-import secrets
 import uuid
 import asyncio
 from pathlib import Path
@@ -33,7 +32,7 @@ from typing import Optional
 
 import pandas as pd
 from fastapi import (
-    FastAPI, UploadFile, File, HTTPException, BackgroundTasks, Body, Depends, Header, Request,
+    FastAPI, UploadFile, File, HTTPException, BackgroundTasks, Body, Depends,
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
@@ -45,8 +44,10 @@ from backend.database import (
     save_analysis_meta, get_analysis_meta,
     save_pending_upload, get_pending_upload, delete_pending_upload,
     save_feedback, get_feedback_for_event, get_feedback_summary,
-    save_run, list_runs, update_run_status,
+    save_run, list_runs, update_run_status, current_org,
 )
+from backend.accounts import authorize, router as accounts_router
+from backend import alerts
 from backend.priority import rank_dispatch
 from backend.calibrated_confidence import attach_flood_probability
 from backend.geocoder import geocode_batch
@@ -59,42 +60,15 @@ from pipeline.config import EVENTS, ASSUMED_COST_PER_FIELD_VISIT_USD
 
 # ── App setup ─────────────────────────────────────────────────────────────────
 
-# Lightweight shared-secret gate for a public demo/investor link — NOT a real
-# multi-tenant auth system (see DEPLOYMENT.md hardening checklist for that).
-# Only active when DEMO_PASSWORD is set, so local dev and any host that
-# hasn't configured it stay open exactly as before.
-#
-# A custom header + a small in-app password screen (frontend AccessGate),
-# rather than HTTP Basic Auth, deliberately: Basic Auth's WWW-Authenticate
-# response header makes the *browser itself* pop a native login dialog on
-# ANY request that reaches a protected route outside our JS fetch layer —
-# a stray <a href> or a future dev forgetting to route through api.js would
-# silently trigger it. A custom header never does that; a request either
-# carries the right header (attached explicitly in code) or gets a clean
-# JSON 401 the frontend handles on its own terms.
-#
-# Wired in via FastAPI(dependencies=[...]) at app-construction time — the
-# documented mechanism for a truly global dependency — rather than mutating
-# app.router.dependencies after the fact, whose effect on already-declared
-# routes isn't a guarantee worth resting an auth gate on.
-_demo_pass = os.getenv('DEMO_PASSWORD')
-
-
-def require_demo_auth(request: Request, x_demo_password: str = Header(default=None)):
-    if not _demo_pass:
-        return  # gate disabled — no DEMO_PASSWORD configured
-    if request.url.path == "/api/health":
-        return  # must stay reachable unauthenticated — hosting platforms
-        # (Railway, Render, Cloud Run, ...) probe this for liveness and
-        # never send our custom auth header, so gating it would make every
-        # deploy fail its healthcheck and get killed as "unhealthy."
-    if not (x_demo_password and secrets.compare_digest(x_demo_password, _demo_pass)):
-        raise HTTPException(401, "Access code required.")
-
-
+# Who may call this API, and whose data they see: backend/accounts.py.
+#   company account   Authorization: Bearer <session token>; sees that company only
+#   shared code       X-Demo-Password, when DEMO_PASSWORD is set; demo workspace only
+# Custom headers rather than HTTP Basic Auth or cookies: Basic Auth makes the browser
+# pop its own login dialog, and cookies would need cross-site request protection.
+# Wired in through FastAPI(dependencies=[...]) so no endpoint can be missed.
 app = FastAPI(
     title="Altis Flood Intelligence API", version="2.0",
-    dependencies=[Depends(require_demo_auth)] if _demo_pass else [],
+    dependencies=[Depends(authorize)],
 )
 
 # CORS origins: comma-separated env var in production (lock to the deployed
@@ -112,6 +86,15 @@ app.add_middleware(
 # Free public-data integrations (satellite passes, river gauges, event library).
 from backend.free_data_api import router as free_data_router  # noqa: E402
 app.include_router(free_data_router)
+app.include_router(accounts_router)
+app.include_router(alerts.router)
+
+
+
+@app.exception_handler(PermissionError)
+async def _not_yours(_request, _exc):
+    return JSONResponse({"detail": "Not found."}, status_code=404)      # do not confirm it exists
+
 
 # GEE tile URL cache (generated once per server start if GEE available)
 _tile_cache: dict = {}
@@ -120,6 +103,7 @@ _tile_cache: dict = {}
 @app.on_event("startup")
 def startup():
     init_db()
+    alerts.start()
     # Pre-load event data into memory
     for eid in EVENTS:
         df = load_event_data(eid)
@@ -196,6 +180,8 @@ def get_thumbnails(property_id: str, view: str = 'sar',
     analyzed depth — resolved from pre-computed event data, then saved analysis.
     """
     view = 'optical' if view == 'optical' else 'sar'
+    if property_id.startswith('PORT-') and not get_portfolio(property_id.split('-')[1]):
+        raise HTTPException(404, "Property not found.")
 
     # ── Real imagery path (live, global) ─────────────────────────────────
     if lat is not None and lon is not None and event_date:
@@ -650,12 +636,13 @@ def analyze_portfolio_live_endpoint(portfolio_id: str, body: dict = Body(...)):
     if gauge_meta:
         out['meta']['gauges'] = gauge_meta
 
-    # Grow the event library with this run so later analog searches see it.
+    # Grow the event library with this run so later analog searches see it. The library
+    # is shared, so a company's own runs (where its book is) never go into it.
     try:
         from backend.event_library import record_altis_run
         pts = [r for r in results if r.get('latitude') is not None and r.get('impact_class')
                and r.get('impact_class') != 'No Coverage']
-        if pts:
+        if pts and current_org.get() is None:
             counts = {}
             for r in pts:
                 counts[r['impact_class']] = counts.get(r['impact_class'], 0) + 1

@@ -25,7 +25,23 @@ export function setDemoCode(code) {
 }
 export function getDemoCode() { return _demoCode; }
 
+// ── Company account session (see AccountCard.jsx, backend/accounts.py) ─────
+// A signed-in session replaces the access code and shows only that company's data.
+const _SESSION_KEY = 'altis_session';
+let _session = (typeof sessionStorage !== 'undefined'
+  && sessionStorage.getItem(_SESSION_KEY)) || null;
+
+export function setSession(token) {
+  _session = token || null;
+  if (typeof sessionStorage !== 'undefined') {
+    if (_session) sessionStorage.setItem(_SESSION_KEY, _session);
+    else sessionStorage.removeItem(_SESSION_KEY);
+  }
+}
+export function hasSession() { return !!_session; }
+
 function authHeaders(extra = {}) {
+  if (_session) return { ...extra, Authorization: `Bearer ${_session}` };
   return _demoCode ? { ...extra, 'X-Demo-Password': _demoCode } : extra;
 }
 
@@ -55,7 +71,32 @@ async function get(path) {
   return r.json();
 }
 
+async function send(method, path, body) {
+  const r = await authFetch(path, {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = new Error(typeof j.detail === 'string' ? j.detail : `Request failed (${r.status})`);
+    err.status = r.status;
+    throw err;
+  }
+  return j;
+}
+
 export const api = {
+  /* Company accounts and storm alerts */
+  getAccount:    ()        => get('/account'),
+  account:       (action, body) => send('POST', `/account/${action}`, body),   // signup | login | logout | reset | password | invites
+  removeMember:  (id)      => send('DELETE', `/account/members/${id}`),
+  memberResetCode: (id)    => send('POST', `/account/members/${id}/reset-code`),
+  getAlerts:     ()        => get('/alerts'),
+  alertsSeen:    ()        => send('POST', '/alerts/seen'),
+  checkAlerts:   ()        => send('POST', '/alerts/check'),
+  testAlert:     ()        => send('POST', '/alerts/test'),
+  getAlertSettings: ()     => get('/alerts/settings'),
+  putAlertSettings: (b)    => send('PUT', '/alerts/settings', b),
+
   /* Events */
   getEvents:      ()       => get('/events'),
   getProperties:  (id)     => get(`/events/${id}/properties`),
@@ -70,6 +111,14 @@ export const api = {
   getEventAnalogs: (id)    => get(`/events/${id}/analogs`),
   getWatch:        ()      => get('/watch'),
   getStormExposure: (pid)  => get(`/portfolio/${pid}/storm-exposure`),
+  /* Storm claims forecast: kind = 'live' | 'replay' */
+  getForecastIndex: ()     => get('/forecast'),
+  getForecast:      (kind, id) => get(`/forecast/${kind}/${id}`),
+  getForecastMap:   (kind, id, stage) => get(`/forecast/${kind}/${id}/map?stage=${stage}`),
+  getForecastPortfolio: (kind, id, pid) => get(`/forecast/${kind}/${id}/portfolio/${pid}`),
+  updateForecast: (payload) => authFetch('/forecast/early-claims', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  }).then(r => { if (!r.ok) return r.json().then(e => Promise.reject(e)); return r.json(); }),
   /* NOAA post-storm aerial photos covering a point, and single tiles as blobs
      (fetched with the access header, so password-protected deployments work). */
   getPostStormFlights: (lat, lon, date) => get(`/imagery/post-storm?lat=${lat}&lon=${lon}&date=${date}`),

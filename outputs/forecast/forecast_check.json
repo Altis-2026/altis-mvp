@@ -1,0 +1,619 @@
+{
+ "train": [
+  1997,
+  2018
+ ],
+ "test": [
+  2019,
+  2025
+ ],
+ "test_rows": 47107,
+ "test_claims": 267428,
+ "storms_scored": 138,
+ "share_of_test_claims_in_scored_storms": 0.946,
+ "after_storm": {
+  "model": {
+   "n": 138,
+   "typical_factor": 1.51,
+   "within_1.25x": 0.283,
+   "within_1.5x": 0.478,
+   "within_2x": 0.667,
+   "within_3x": 0.877,
+   "rank": 0.751
+  },
+  "lookup_table": {
+   "n": 138,
+   "typical_factor": 3.064,
+   "within_1.25x": 0.116,
+   "within_1.5x": 0.217,
+   "within_2x": 0.384,
+   "within_3x": 0.5,
+   "rank": 0.415
+  },
+  "county_history": {
+   "n": 138,
+   "typical_factor": 5.376,
+   "within_1.25x": 0.043,
+   "within_1.5x": 0.101,
+   "within_2x": 0.246,
+   "within_3x": 0.355,
+   "rank": 0.102
+  },
+  "model_tropical_only": {
+   "n": 30,
+   "typical_factor": 2.329,
+   "within_1.25x": 0.333,
+   "within_1.5x": 0.4,
+   "within_2x": 0.433,
+   "within_3x": 0.7,
+   "rank": 0.777
+  }
+ },
+ "claims_in_top_2pct_of_rows": {
+  "model": 0.845,
+  "lookup_table": 0.725,
+  "county_history": 0.141
+ },
+ "range_80_coverage": 0.804,
+ "usd_range_80_coverage": 0.79,
+ "usd": {
+  "typical_factor": 2.04,
+  "within_2x": 0.493,
+  "within_3x": 0.696
+ },
+ "with_early_claims": {
+  "3": {
+   "combined": {
+    "n": 138,
+    "typical_factor": 1.091,
+    "within_1.25x": 0.884,
+    "within_1.5x": 0.971,
+    "within_2x": 1.0,
+    "within_3x": 1.0,
+    "rank": 0.987
+   },
+   "claims_only": {
+    "n": 138,
+    "typical_factor": 1.098,
+    "within_1.25x": 0.833,
+    "within_1.5x": 0.964,
+    "within_2x": 1.0,
+    "within_3x": 1.0,
+    "rank": 0.987
+   },
+   "range_80_coverage": 0.862
+  },
+  "7": {
+   "combined": {
+    "n": 138,
+    "typical_factor": 1.065,
+    "within_1.25x": 0.971,
+    "within_1.5x": 0.993,
+    "within_2x": 1.0,
+    "within_3x": 1.0,
+    "rank": 0.994
+   },
+   "claims_only": {
+    "n": 138,
+    "typical_factor": 1.063,
+    "within_1.25x": 0.971,
+    "within_1.5x": 0.993,
+    "within_2x": 1.0,
+    "within_3x": 1.0,
+    "rank": 0.994
+   },
+   "range_80_coverage": 0.92
+  },
+  "14": {
+   "combined": {
+    "n": 138,
+    "typical_factor": 1.037,
+    "within_1.25x": 0.993,
+    "within_1.5x": 0.993,
+    "within_2x": 1.0,
+    "within_3x": 1.0,
+    "rank": 0.996
+   },
+   "claims_only": {
+    "n": 138,
+    "typical_factor": 1.037,
+    "within_1.25x": 0.993,
+    "within_1.5x": 0.993,
+    "within_2x": 1.0,
+    "within_3x": 1.0,
+    "rank": 0.997
+   },
+   "range_80_coverage": 0.942
+  }
+ },
+ "small_book": {
+  "1% book, day 3": {
+   "combined": 1.253,
+   "claims_only": 1.244,
+   "forecast_only": 1.85
+  },
+  "5% book, day 3": {
+   "combined": 1.199,
+   "claims_only": 1.229,
+   "forecast_only": 1.912
+  },
+  "1% book, day 7": {
+   "combined": 1.187,
+   "claims_only": 1.176,
+   "forecast_only": 1.859
+  },
+  "5% book, day 7": {
+   "combined": 1.148,
+   "claims_only": 1.161,
+   "forecast_only": 1.899
+  },
+  "1% book, day 14": {
+   "combined": 1.133,
+   "claims_only": 1.123,
+   "forecast_only": 1.824
+  },
+  "5% book, day 14": {
+   "combined": 1.105,
+   "claims_only": 1.105,
+   "forecast_only": 1.912
+  }
+ },
+ "before_landfall": {
+  "storms": [
+   {
+    "storm": "ARTHUR",
+    "issued": "2020-05-15",
+    "actual": 19,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "ALEX",
+    "issued": "2022-06-03",
+    "actual": 346,
+    "forecast": 355,
+    "pol": 974100.0
+   },
+   {
+    "storm": "BARRY",
+    "issued": "2019-07-10",
+    "actual": 1319,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "BERTHA",
+    "issued": "2020-05-26",
+    "actual": 69,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "BILL",
+    "issued": "2021-06-13",
+    "actual": 2,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "ARLENE",
+    "issued": "2023-06-01",
+    "actual": 0,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "BERYL",
+    "issued": "2024-07-06",
+    "actual": 2578,
+    "forecast": 173,
+    "pol": 637388.0
+   },
+   {
+    "storm": "CRISTOBAL",
+    "issued": "2020-06-06",
+    "actual": 248,
+    "forecast": 129,
+    "pol": 590009.0
+   },
+   {
+    "storm": "CLAUDETTE",
+    "issued": "2021-06-17",
+    "actual": 447,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "COLIN",
+    "issued": "2022-06-30",
+    "actual": 28,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "CHANTAL",
+    "issued": "2025-07-04",
+    "actual": 333,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "DANNY",
+    "issued": "2021-06-27",
+    "actual": 4,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "DEBBY",
+    "issued": "2024-08-02",
+    "actual": 2328,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "DEXTER",
+    "issued": "2025-08-01",
+    "actual": 1,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "DORIAN",
+    "issued": "2019-08-31",
+    "actual": 1501,
+    "forecast": 2519,
+    "pol": 1239147.0
+   },
+   {
+    "storm": "ELSA",
+    "issued": "2021-07-05",
+    "actual": 518,
+    "forecast": 280,
+    "pol": 1680513.0
+   },
+   {
+    "storm": "FAY",
+    "issued": "2020-07-08",
+    "actual": 102,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "FRED",
+    "issued": "2021-08-14",
+    "actual": 96,
+    "forecast": 22,
+    "pol": 508186.0
+   },
+   {
+    "storm": "FRANCINE",
+    "issued": "2024-09-08",
+    "actual": 2115,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "FERNAND",
+    "issued": "2019-09-03",
+    "actual": 0,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "HANNA",
+    "issued": "2020-07-23",
+    "actual": 1120,
+    "forecast": 67,
+    "pol": 935581.0
+   },
+   {
+    "storm": "HENRI",
+    "issued": "2021-08-21",
+    "actual": 449,
+    "forecast": 272,
+    "pol": 417486.0
+   },
+   {
+    "storm": "HUMBERTO",
+    "issued": "2019-09-14",
+    "actual": 4,
+    "forecast": 4,
+    "pol": 121922.0
+   },
+   {
+    "storm": "ISAIAS",
+    "issued": "2020-07-31",
+    "actual": 2933,
+    "forecast": 256,
+    "pol": 1728754.0
+   },
+   {
+    "storm": "IDA",
+    "issued": "2021-08-28",
+    "actual": 27895,
+    "forecast": 39076,
+    "pol": 559616.0
+   },
+   {
+    "storm": "IAN",
+    "issued": "2022-09-26",
+    "actual": 48804,
+    "forecast": 2931,
+    "pol": 821026.0
+   },
+   {
+    "storm": "HAROLD",
+    "issued": "2023-08-21",
+    "actual": 8,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "HELENE",
+    "issued": "2024-09-25",
+    "actual": 57613,
+    "forecast": 4184,
+    "pol": 512698.0
+   },
+   {
+    "storm": "IDALIA",
+    "issued": "2023-08-28",
+    "actual": 5534,
+    "forecast": 2044,
+    "pol": 905135.0
+   },
+   {
+    "storm": "IMELDA",
+    "issued": "2019-09-16",
+    "actual": 10946,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "KYLE",
+    "issued": "2020-08-13",
+    "actual": 37,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "LAURA",
+    "issued": "2020-08-25",
+    "actual": 1364,
+    "forecast": 1727,
+    "pol": 974538.0
+   },
+   {
+    "storm": "MINDY",
+    "issued": "2021-09-07",
+    "actual": 27,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "LEE",
+    "issued": "2023-09-15",
+    "actual": 0,
+    "forecast": 2,
+    "pol": 10928.0
+   },
+   {
+    "storm": "MELISSA",
+    "issued": "2019-10-07",
+    "actual": 66,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "MARCO",
+    "issued": "2020-08-23",
+    "actual": 34,
+    "forecast": 426,
+    "pol": 673966.0
+   },
+   {
+    "storm": "NICHOLAS",
+    "issued": "2021-09-12",
+    "actual": 368,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "MILTON",
+    "issued": "2024-10-08",
+    "actual": 21625,
+    "forecast": 23085,
+    "pol": 1046726.0
+   },
+   {
+    "storm": "OMAR",
+    "issued": "2020-08-31",
+    "actual": 0,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "ODETTE",
+    "issued": "2021-09-16",
+    "actual": 0,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "NESTOR",
+    "issued": "2019-10-17",
+    "actual": 19,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "OPHELIA",
+    "issued": "2023-09-21",
+    "actual": 161,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "OLGA",
+    "issued": "2019-10-25",
+    "actual": 80,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "NICOLE",
+    "issued": "2022-11-08",
+    "actual": 1677,
+    "forecast": 90,
+    "pol": 1754269.0
+   },
+   {
+    "storm": "SALLY",
+    "issued": "2020-09-11",
+    "actual": 4912,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "WANDA",
+    "issued": "2021-10-24",
+    "actual": 43,
+    "forecast": null,
+    "pol": 0
+   },
+   {
+    "storm": "BETA",
+    "issued": "2020-09-19",
+    "actual": 369,
+    "forecast": 274,
+    "pol": 777509.0
+   },
+   {
+    "storm": "DELTA",
+    "issued": "2020-10-08",
+    "actual": 2159,
+    "forecast": 2405,
+    "pol": 1129226.0
+   },
+   {
+    "storm": "ZETA",
+    "issued": "2020-10-27",
+    "actual": 1348,
+    "forecast": 219,
+    "pol": 992286.0
+   },
+   {
+    "storm": "ETA",
+    "issued": "2020-11-07",
+    "actual": 3435,
+    "forecast": 622,
+    "pol": 843959.0
+   }
+  ],
+  "no_forecast_available": 27,
+  "scored": {
+   "n": 18,
+   "typical_factor": 1.796,
+   "within_1.25x": 0.167,
+   "within_1.5x": 0.333,
+   "within_2x": 0.556,
+   "within_3x": 0.611,
+   "rank": 0.662
+  }
+ },
+ "largest_storms": [
+  {
+   "storm": "HELENE",
+   "year": 2024,
+   "actual": 57613,
+   "after_storm": 10261,
+   "with_3_days_of_claims": 72355
+  },
+  {
+   "storm": "IAN",
+   "year": 2022,
+   "actual": 48804,
+   "after_storm": 18511,
+   "with_3_days_of_claims": 33474
+  },
+  {
+   "storm": "IDA",
+   "year": 2021,
+   "actual": 27895,
+   "after_storm": 66900,
+   "with_3_days_of_claims": 26188
+  },
+  {
+   "storm": "MILTON",
+   "year": 2024,
+   "actual": 21625,
+   "after_storm": 18082,
+   "with_3_days_of_claims": 19340
+  },
+  {
+   "storm": "IMELDA",
+   "year": 2019,
+   "actual": 10946,
+   "after_storm": 7451,
+   "with_3_days_of_claims": 13432
+  },
+  {
+   "storm": "IDALIA",
+   "year": 2023,
+   "actual": 5534,
+   "after_storm": 4838,
+   "with_3_days_of_claims": 6083
+  },
+  {
+   "storm": "SALLY",
+   "year": 2020,
+   "actual": 4912,
+   "after_storm": 8117,
+   "with_3_days_of_claims": 5353
+  },
+  {
+   "storm": NaN,
+   "year": 2021,
+   "actual": 3904,
+   "after_storm": 1525,
+   "with_3_days_of_claims": 4657
+  },
+  {
+   "storm": NaN,
+   "year": 2023,
+   "actual": 3523,
+   "after_storm": 160,
+   "with_3_days_of_claims": 3228
+  },
+  {
+   "storm": "ETA",
+   "year": 2020,
+   "actual": 3435,
+   "after_storm": 1029,
+   "with_3_days_of_claims": 3555
+  },
+  {
+   "storm": "ISAIAS",
+   "year": 2020,
+   "actual": 2933,
+   "after_storm": 2435,
+   "with_3_days_of_claims": 2966
+  },
+  {
+   "storm": NaN,
+   "year": 2024,
+   "actual": 2783,
+   "after_storm": 2301,
+   "with_3_days_of_claims": 1997
+  }
+ ],
+ "decision": {
+  "A1_beats_both_baselines_and_55pct_within_2x": true,
+  "A2_top2pct_holds_70pct_and_beats_baselines": true,
+  "A3_range_covers_70_to_90pct": true,
+  "A4_day3_typical_error_20pct_and_85pct_within_1.5x": true,
+  "A5_5pct_book_combined_beats_either_alone_day3": true,
+  "A6_before_landfall_50pct_within_3x_and_rank_0.6": true
+ }
+}

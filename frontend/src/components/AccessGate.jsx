@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { api, setDemoCode } from '../services/api.js';
+import { api, setDemoCode, setSession, hasSession } from '../services/api.js';
+import SignInForm from './SignInForm.jsx';
 import { AltisLogo } from './Brand.jsx';
 
 /*
- * AccessGate — lightweight shared-password screen for a public demo/investor
- * link. Wraps the whole app in main.jsx. Does nothing (renders children
+ * AccessGate — entry screen: the shared demo access code, or a company account. Wraps the whole app in main.jsx. Does nothing (renders children
  * immediately) unless the backend has DEMO_PASSWORD configured — checked by
  * calling /api/auth-check with whatever code (if any) is already stored; a
  * 200 means either there's no gate at all, or a previously-entered code is
@@ -16,13 +16,17 @@ export default function AccessGate({ children }) {
   const [code,   setCode]   = useState('');
   const [error,  setError]  = useState('');
   const [busy,   setBusy]   = useState(false);
+  const [account, setAccount] = useState(false);
 
   const probe = async () => {
     try {
       await api.authCheck();
       setStatus('unlocked');
     } catch (err) {
-      if (err?.status === 401) {
+      if (err?.status === 401 && hasSession()) {
+        setSession(null);  // session ended; the access code may still work
+        probe();
+      } else if (err?.status === 401) {
         setDemoCode(null); // stored code (if any) is stale/wrong — drop it
         setStatus('locked');
       } else {
@@ -89,7 +93,8 @@ export default function AccessGate({ children }) {
           </div>
         )}
 
-        {status === 'locked' && (
+        {status === 'locked' && account && <SignInForm needsCode onDone={() => setStatus('unlocked')} />}
+        {status === 'locked' && !account && (
           <form onSubmit={submit}>
             <input
               type="password"
@@ -120,6 +125,11 @@ export default function AccessGate({ children }) {
               {busy ? 'Checking…' : 'Enter'}
             </button>
           </form>
+        )}
+        {status === 'locked' && (
+          <button type="button" onClick={() => setAccount(a => !a)} style={{ ...retryBtnStyle, marginTop: 16, border: 'none', background: 'none' }}>
+            {account ? 'Use the demo access code instead' : 'Sign in with a company account'}
+          </button>
         )}
       </div>
     </div>

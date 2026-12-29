@@ -1,6 +1,9 @@
 import importlib.util
+import os
 import sys
 from pathlib import Path
+
+os.environ["ALERT_CHECK_MINUTES"] = "0"      # no background network calls during tests
 
 PIPELINE_DIR = Path(__file__).resolve().parent.parent / "pipeline"
 
