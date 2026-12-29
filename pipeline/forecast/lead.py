@@ -46,6 +46,18 @@ def gfs_rain(issue: pd.Timestamp) -> pd.DataFrame | None:
     return d
 
 
+def _deg(v):
+    return int(v[:-1]) / 10 * (1 if v[-1] in "NE" else -1)
+
+
+def _r34(a) -> float:
+    """Largest 34-kt wind radius (nautical miles) on an ATCF line; NaN when not given."""
+    if len(a) > 16 and a[11] == "34":
+        v = [float(x) for x in a[13:17] if x]
+        return max(v) if v and max(v) > 0 else np.nan
+    return np.nan
+
+
 def nhc_forecast(storm: str, issue: pd.Timestamp, active=False) -> pd.DataFrame | None:
     """Latest official forecast at or before `issue`, hourly: storm,name,t,lat,lon,wind,r34."""
     y = storm[4:]
@@ -62,17 +74,19 @@ def nhc_forecast(storm: str, issue: pd.Timestamp, active=False) -> pd.DataFrame 
         a = [x.strip() for x in line.split(",")]
         if len(a) > 8 and a[4] == "OFCL" and a[6] and a[7]:
             t0 = pd.to_datetime(a[2], format="%Y%m%d%H")
-            la = int(a[6][:-1]) / 10 * (1 if a[6][-1] == "N" else -1); lo = int(a[7][:-1]) / 10 * (1 if a[7][-1] == "E" else -1)
-            rows[(t0, int(a[5]))] = (la, lo, float(a[8] or 0))
+            k = (t0, int(a[5])); r = _r34(a)          # one line per wind radius: keep the 34-kt one
+            rows[k] = (_deg(a[6]), _deg(a[7]), float(a[8] or 0), r if np.isfinite(r) else rows.get(k, (0, 0, 0, np.nan))[3])
     runs = sorted({t for t, _ in rows if t <= issue and t >= issue - pd.Timedelta(hours=18)})
     if not runs:
         return None
     t0 = runs[-1]
     g = pd.DataFrame([(t0 + pd.Timedelta(hours=h), *v) for (t, h), v in sorted(rows.items()) if t == t0 and v[0]],
-                     columns=["t", "lat", "lon", "wind"]).drop_duplicates("t").set_index("t")
+                     columns=["t", "lat", "lon", "wind", "r34"]).drop_duplicates("t").set_index("t")
     if len(g) < 2:
         return None
-    return g.resample("1h").interpolate("time").reset_index().assign(storm=storm, name=storm, r34=0.0)
+    g["r34"] = g.r34.ffill()                         # NHC gives no radii past day 3
+    g = g.resample("1h").interpolate("time").reset_index()
+    return g.assign(storm=storm, name=storm, r34=g.r34.fillna(0.0))
 
 
 def forecast_rows(storm, issue, observed_rain, clim, active=False):

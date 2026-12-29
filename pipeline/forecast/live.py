@@ -90,25 +90,34 @@ def track_so_far(storm: str, until: pd.Timestamp) -> pd.DataFrame | None:
         if r.status_code != 200:
             continue
         txt = gzip.decompress(r.content).decode("latin1") if u.endswith(".gz") else r.text
-        rows = []
-        for line in txt.splitlines():
-            a = [x.strip() for x in line.split(",")]
-            if len(a) > 8 and a[6] and a[7]:
-                rows.append((pd.to_datetime(a[2], format="%Y%m%d%H"), int(a[6][:-1]) / 10 * (1 if a[6][-1] == "N" else -1),
-                             int(a[7][:-1]) / 10 * (1 if a[7][-1] == "E" else -1), float(a[8] or 0)))
-        d = pd.DataFrame(rows, columns=["t", "lat", "lon", "wind"]).drop_duplicates("t")
-        return d[d.t <= until]
+        return parse_best_track(txt, until)
     return None
+
+
+def parse_best_track(txt: str, until: pd.Timestamp) -> pd.DataFrame:
+    """ATCF b-deck text -> one row per fix: t, lat, lon, wind, r34."""
+    rows = {}
+    for line in txt.splitlines():
+        a = [x.strip() for x in line.split(",")]
+        if len(a) > 8 and a[6] and a[7]:
+            t = pd.to_datetime(a[2], format="%Y%m%d%H"); r = lead._r34(a)
+            if t not in rows:
+                rows[t] = [t, lead._deg(a[6]), lead._deg(a[7]), float(a[8] or 0), 0.0]
+            if np.isfinite(r):
+                rows[t][4] = r
+    d = pd.DataFrame(list(rows.values()), columns=["t", "lat", "lon", "wind", "r34"])
+    return d[d.t <= until]
 
 
 def full_track(storm: str, now: pd.Timestamp, active: bool):
     f = lead.nhc_forecast(storm, now, active)
     if f is None:
         return None
+    k = ["t", "lat", "lon", "wind", "r34"]
     past = track_so_far(storm, f.t.min() - pd.Timedelta(hours=1))
-    d = pd.concat([past, f[["t", "lat", "lon", "wind"]]]) if past is not None and len(past) else f[["t", "lat", "lon", "wind"]]
+    d = pd.concat([past[k], f[k]]) if past is not None and len(past) else f[k]
     d = d.drop_duplicates("t").set_index("t").sort_index().resample("1h").interpolate("time").reset_index()
-    return d.assign(storm=storm, name=storm, r34=0.0)
+    return d.assign(storm=storm, name=storm)
 
 
 def band(pred, q):
